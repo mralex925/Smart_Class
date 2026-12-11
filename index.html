@@ -1,1207 +1,1473 @@
--mint-500 animate-ping"> Jawaban Tersimpan Otomatis
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART CLASSROOM — LMS & CBT SMP Terpadu</title>
 
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Supabase JS v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          colors: {
+            brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#1d4ed8', 700: '#1e40af', 900: '#1e3a8a' },
+            mint: { 50: '#ecfdf5', 100: '#d1fae5', 500: '#10b981', 600: '#059669' }
+          }
+        }
+      }
+    };
+  </script>
 
+  <style>
+    body { background-color: #f8fafc; color: #0f172a; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; }
+    .nav-item.active {
+      background: linear-gradient(90deg, #eff6ff 0%, #ecfdf5 100%);
+      color: #1e3a8a;
+      border-right: 3.5px solid #10b981;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-brand-100 selection:text-brand-900">
 
-```
-<!-- Main CBT Workspace -->
-<div class="flex-1 overflow-y-auto p-4 lg:p-6">
-  <div class="max-w-7xl mx-auto grid lg:grid-cols-12 gap-6 items-start">
-    
-    <!-- Left Panel: Area Soal -->
-    <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-      <div class="bg-slate-50 border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+  <!-- TOAST NOTIFIKASI -->
+  <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- MODAL PENGATURAN API SUPABASE -->
+  <div id="config-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-100">
+      <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Soal Nomor</span>
-          <span id="cbt-current-num-badge" class="w-9 h-9 rounded-xl bg-brand-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm">
-            1
-          </span>
-        </div>
-        <span id="cbt-question-points" class="px-3 py-1 rounded-full bg-mint-50 text-mint-700 border border-mint-200 text-xs font-bold">
-          Bobot: 25 Poin
-        </span>
-      </div>
-
-      <div id="cbt-question-body" class="p-6 lg:p-8 flex-1 space-y-6 text-base"></div>
-
-      <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <button type="button" id="btn-cbt-prev" onclick="prevCbtQuestion()"
-          class="px-5 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
-          <i data-lucide="chevron-left" class="w-4 h-4"></i> Soal Sebelumnya
-        </button>
-
-        <button type="button" id="btn-cbt-doubt" onclick="toggleCbtDoubt()"
-          class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-sm transition">
-          <i data-lucide="help-circle" class="w-4 h-4"></i> Ragu-Ragu
-        </button>
-
-        <button type="button" id="btn-cbt-next" onclick="nextCbtQuestion()"
-          class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm transition">
-          <span>Soal Selanjutnya</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>
-        </button>
-      </div>
-    </div>
-
-    <!-- Right Panel: Navigasi Nomor Soal -->
-    <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
-          <i data-lucide="grid" class="w-4 h-4 text-brand-600"></i> Navigasi Nomor Soal
-        </h3>
-        <span id="cbt-progress-text" class="text-xs font-bold text-mint-600">0/0 Dijawab</span>
-      </div>
-
-      <div id="cbt-number-grid" class="grid grid-cols-5 gap-2.5"></div>
-
-      <div class="pt-4 border-t border-slate-100 space-y-2 text-xs">
-        <p class="font-bold text-slate-500 uppercase text-[10px] tracking-wider">Keterangan Warna:</p>
-        <div class="grid grid-cols-2 gap-2">
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-brand-600 inline-block"></span>
-            <span class="text-slate-600">Sedang Dibuka</span>
+          <div class="w-10 h-10 rounded-xl bg-mint-100 text-mint-600 flex items-center justify-center">
+            <i data-lucide="database" class="w-5 h-5"></i>
           </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-mint-500 inline-block"></span>
-            <span class="text-slate-600">Sudah Dijawab</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-amber-400 inline-block"></span>
-            <span class="text-slate-600">Ragu-Ragu</span>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="w-4 h-4 rounded bg-white border-2 border-slate-300 inline-block"></span>
-            <span class="text-slate-600">Belum Dijawab</span>
+          <div>
+            <h3 class="font-bold text-slate-800 text-base">Koneksi API Supabase</h3>
+            <p class="text-xs text-slate-500">Masukkan Project URL & Anon Public Key</p>
           </div>
         </div>
-      </div>
-
-      <button type="button" onclick="submitCbtExam(false)"
-        class="w-full py-3.5 rounded-xl bg-gradient-to-r from-mint-600 to-emerald-600 hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2 transition">
-        <i data-lucide="check-circle-2" class="w-4 h-4"></i> Selesai & Kumpulkan Ujian
-      </button>
-    </div>
-
-  </div>
-</div>
-
-```
-
-```
-  <!-- Left Branding Panel -->
-  <div class="md:col-span-5 bg-gradient-to-br from-brand-700 via-brand-600 to-mint-600 p-8 text-white flex flex-col justify-between relative overflow-hidden">
-    <div class="pointer-events-none absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
-    <div class="pointer-events-none absolute -left-10 -bottom-10 w-44 h-44 bg-mint-400/20 rounded-full blur-2xl"></div>
-    
-    <div class="relative z-10">
-      <div class="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-md px-3.5 py-2 rounded-2xl mb-6">
-        <i data-lucide="graduation-cap" class="w-6 h-6 text-mint-100"></i>
-        <span class="font-bold tracking-wide text-sm">SMART CLASSROOM</span>
-      </div>
-      <h1 class="text-2xl md:text-3xl font-extrabold leading-tight mb-3">
-        Platform LMS & CBT SMP Terpadu
-      </h1>
-      <p class="text-brand-100 text-sm leading-relaxed">
-        Kelola pembelajaran Kurikulum Merdeka, absensi kelas, bank soal CBT, jurnal mengajar, dan rekap nilai dalam satu ekosistem terintegrasi.
-      </p>
-    </div>
-
-    <!-- Status API & Tombol Atur API yang Diperbaiki -->
-    <div class="relative z-20 space-y-3 mt-8">
-      <div class="flex items-center gap-3 text-xs bg-white/10 p-3 rounded-xl border border-white/10">
-        <i data-lucide="shield-check" class="w-5 h-5 text-mint-200 shrink-0"></i>
-        <span>Dilindungi Supabase Row Level Security (RLS) Multi-Role</span>
-      </div>
-      <div class="flex items-center justify-between gap-2 text-xs bg-slate-900/25 px-3.5 py-2.5 rounded-xl border border-white/15">
-        <span id="connection-badge" class="inline-flex items-center gap-2 font-medium truncate">
-          <span class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
-          <span>Mode Offline / Siap Atur API</span>
-        </span>
-        <button type="button" onclick="toggleConfigModal(true)"
-          class="px-3 py-1.5 rounded-lg bg-white text-brand-700 hover:bg-brand-50 font-bold text-xs shadow-xs shrink-0 transition cursor-pointer">
-          Atur API
+        <button type="button" onclick="toggleConfigModal(false)" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
-    </div>
-  </div>
-
-  <!-- Right Login Form -->
-  <div class="md:col-span-7 p-8 md:p-10 flex flex-col justify-center">
-    <div class="mb-6">
-      <h2 class="text-2xl font-bold text-slate-800">Selamat Datang Kembali</h2>
-      <p class="text-sm text-slate-500 mt-1">Masuk menggunakan akun sekolah Anda atau coba mode pratinjau.</p>
-    </div>
-
-    <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Sekolah</label>
-        <div class="relative">
-          <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-          <input id="login-email" type="email" required placeholder="nama@sekolah.sch.id"
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" />
+      <form onsubmit="saveSupabaseConfig(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">SUPABASE URL</label>
+          <input id="input-sb-url" type="url" required placeholder="https://xyzcompany.supabase.co"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
         </div>
-      </div>
-
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
-        <div class="relative">
-          <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-          <input id="login-password" type="password" required placeholder="••••••••"
-            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">SUPABASE ANON KEY</label>
+          <input id="input-sb-key" type="password" required placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
         </div>
-      </div>
-
-      <button type="submit" id="btn-login"
-        class="w-full py-3 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-900 text-white font-semibold rounded-xl text-sm shadow-md shadow-brand-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
-        <i data-lucide="log-in" class="w-4 h-4"></i>
-        <span>Masuk ke Portal LMS</span>
-      </button>
-    </form>
-
-    <!-- Demo Mode Switcher -->
-    <div class="mt-7 pt-6 border-t border-slate-100">
-      <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
-        Mode Pratinjau UI (Langsung Jalan Tanpa DB)
-      </p>
-      <div class="grid grid-cols-3 gap-2.5">
-        <button type="button" onclick="enterDemoMode('admin')"
-          class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-purple-500 hover:bg-purple-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
-          <i data-lucide="shield" class="w-4 h-4 text-purple-600"></i> Admin
-        </button>
-        <button type="button" onclick="enterDemoMode('teacher')"
-          class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-mint-500 hover:bg-mint-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
-          <i data-lucide="book-open-check" class="w-4 h-4 text-mint-600"></i> Guru
-        </button>
-        <button type="button" onclick="enterDemoMode('student')"
-          class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
-          <i data-lucide="user-check" class="w-4 h-4 text-brand-600"></i> Siswa
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-```
-
-```
-<!-- Mobile Sidebar Overlay -->
-<div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
-
-<!-- LEFT VERTICAL SIDEBAR -->
-<aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
-  
-  <!-- Brand Header -->
-  <div class="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-mint-500 text-white flex items-center justify-center shadow-sm">
-        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
-      </div>
-      <div>
-        <h1 id="sidebar-school-name" class="font-bold text-sm text-slate-800 leading-tight truncate max-w-[160px]">SMP SMART CLASSROOM</h1>
-        <span id="sidebar-academic-year" class="text-[11px] font-medium text-mint-600">TA 2026/2027 • Ganjil</span>
-      </div>
-    </div>
-    <button type="button" onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-slate-600">
-      <i data-lucide="x" class="w-5 h-5"></i>
-    </button>
-  </div>
-
-  <!-- User Profile Card -->
-  <div class="p-4 mx-3 mt-4 rounded-2xl bg-gradient-to-r from-brand-50 to-mint-50 border border-brand-100/60">
-    <div class="flex items-center gap-3">
-      <div id="user-avatar" class="w-10 h-10 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-sm shrink-0 shadow-sm">
-        DW
-      </div>
-      <div class="min-w-0 flex-1">
-        <p id="user-fullname" class="text-xs font-bold text-slate-800 truncate">Pengguna</p>
-        <div class="flex items-center gap-1.5 mt-0.5">
-          <span id="user-role-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-white text-brand-700 border border-brand-200">
-            ROLE
-          </span>
-          <span id="mode-indicator" class="text-[10px] text-slate-500">• Live</span>
+        <div class="bg-brand-50 text-brand-700 text-xs p-3 rounded-xl flex items-start gap-2">
+          <i data-lucide="info" class="w-4 h-4 shrink-0 mt-0.5"></i>
+          <span>Tersimpan otomatis di browser Anda. Anda juga bisa mengisinya langsung di variabel <code>DEFAULT_SUPABASE_URL</code> dalam kode.</span>
         </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Navigation Menu (Rendered Dynamically with Colored Icons) -->
-  <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-3 px-3 space-y-1"></nav>
-
-  <!-- Bottom Actions -->
-  <div class="p-4 border-t border-slate-100 space-y-1.5">
-    <button type="button" onclick="toggleConfigModal(true)" class="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
-      <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
-        <i data-lucide="database" class="w-4 h-4"></i>
-      </span>
-      <span>Pengaturan API Supabase</span>
-    </button>
-    <button type="button" onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">
-      <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center">
-        <i data-lucide="log-out" class="w-4 h-4"></i>
-      </span>
-      <span>Keluar Aplikasi</span>
-    </button>
-  </div>
-</aside>
-
-<!-- MAIN CONTENT AREA -->
-<div class="flex-1 flex flex-col min-w-0">
-  
-  <!-- Top Header -->
-  <header class="h-16 bg-white/80 backdrop-blur-md border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20">
-    <div class="flex items-center gap-3">
-      <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
-        <i data-lucide="menu" class="w-5 h-5"></i>
-      </button>
-      <div>
-        <h2 id="page-title" class="text-base lg:text-lg font-bold text-slate-800">Dashboard</h2>
-        <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Ringkasan aktivitas akademik dan pembelajaran</p>
-      </div>
-    </div>
-
-    <div class="flex items-center gap-3">
-      <!-- Role Switcher cepat saat Mode Demo -->
-      <div id="demo-role-switcher" class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl text-xs">
-        <button type="button" onclick="switchDemoRole('admin')" data-demorole="admin" class="px-2.5 py-1 rounded-lg font-semibold transition">Admin</button>
-        <button type="button" onclick="switchDemoRole('teacher')" data-demorole="teacher" class="px-2.5 py-1 rounded-lg font-semibold transition">Guru</button>
-        <button type="button" onclick="switchDemoRole('student')" data-demorole="student" class="px-2.5 py-1 rounded-lg font-semibold transition">Siswa</button>
-      </div>
-
-      <button type="button" onclick="refreshCurrentModule()" title="Muat Ulang Data" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition">
-        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-      </button>
-    </div>
-  </header>
-
-  <!-- Workspace Canvas -->
-  <main id="main-content" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto"></main>
-</div>
-
-```
-
-```
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="clearSupabaseConfig()" class="px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl">Reset</button>
+          <button type="submit" class="px-5 py-2.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm">Simpan & Hubungkan</button>
         </div>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold rounded-xl shadow-sm">
-          Simpan Perubahan Sekolah
-        </button>
       </form>
     </div>
-  `;
-}
+  </div>
 
-// M. AUDIT LOGS
-function renderAuditLogs(el) {
-  el.innerHTML = `
-    <div class="glass-card rounded-2xl p-6 shadow-sm">
-      <h3 class="font-bold text-slate-800 mb-1">Log Aktivitas Sistem</h3>
-      <p class="text-xs text-slate-500 mb-6">Tabel: <code class="text-brand-600">public.audit_logs</code> (Hanya dapat dibaca Admin)</p>
-      <div class="space-y-2.5">
-        ${state.cache.auditLogs.map(log => `
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between text-xs">
-            <div class="flex items-center gap-3">
-              <span class="px-2 py-1 rounded bg-brand-100 text-brand-700 font-mono font-bold">${log.action}</span>
-              <span class="text-slate-600">Tabel: <strong>${log.table_name || '-'}</strong></span>
-            </div>
-            <span class="text-slate-400 font-mono">${log.created_at}</span>
+  <!-- MODAL FORM DINAMIS -->
+  <div id="dynamic-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="dynamic-modal-content" class="bg-white rounded-2xl shadow-2xl max-w-xl w-full p-6 border border-slate-100 my-8"></div>
+  </div>
+
+  <!-- FULLSCREEN CBT ENGINE OVERLAY -->
+  <div id="cbt-fullscreen-overlay" class="fixed inset-0 bg-slate-100 z-50 hidden flex-col">
+    <!-- CBT Top Header -->
+    <header class="bg-gradient-to-r from-brand-800 via-brand-700 to-mint-600 text-white px-4 lg:px-8 py-3.5 shadow-md flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center border border-white/20">
+          <i data-lucide="monitor-check" class="w-6 h-6 text-mint-200"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-amber-400 text-slate-900 font-extrabold text-[10px] uppercase">UJIAN CBT</span>
+            <span id="cbt-subject-badge" class="text-xs font-semibold text-brand-100">Mata Pelajaran</span>
           </div>
-        `).join('')}
+          <h2 id="cbt-exam-title" class="text-sm lg:text-base font-bold leading-tight mt-0.5">Judul Ujian</h2>
+        </div>
       </div>
+
+      <div class="flex items-center gap-3 lg:gap-4">
+        <div class="hidden md:flex items-center gap-2.5 bg-white/10 px-3.5 py-1.5 rounded-xl border border-white/15">
+          <i data-lucide="user-circle" class="w-5 h-5 text-mint-200"></i>
+          <div>
+            <p id="cbt-student-name" class="text-xs font-bold leading-none">Peserta</p>
+            <p id="cbt-student-role" class="text-[10px] text-brand-100 mt-0.5">Ujian Aktif</p>
+          </div>
+        </div>
+
+        <div id="cbt-timer-box" class="bg-slate-900/40 border border-white/20 px-4 py-1.5 rounded-xl flex items-center gap-2">
+          <i data-lucide="clock" class="w-4 h-4 text-amber-300"></i>
+          <div>
+            <p class="text-[9px] uppercase text-brand-100 leading-none">Sisa Waktu</p>
+            <p id="cbt-timer-display" class="font-mono font-extrabold text-sm lg:text-base text-white leading-tight">60:00</p>
+          </div>
+        </div>
+
+        <button type="button" onclick="confirmExitCbt()" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500 text-white transition" title="Keluar Ujian">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Sub-toolbar Ukuran Font -->
+    <div class="bg-white border-b border-slate-200 px-4 lg:px-8 py-2 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-500">Ukuran Soal:</span>
+        <button type="button" onclick="setCbtFontSize('text-sm')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-brand-50 font-bold">A-</button>
+        <button type="button" onclick="setCbtFontSize('text-base')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-brand-50 font-bold">A</button>
+        <button type="button" onclick="setCbtFontSize('text-lg')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-brand-50 font-bold">A+</button>
+      </div>
+      <span class="inline-flex items-center gap-1.5 text-mint-600 font-semibold">
+        <span class="w-2 h-2 rounded-full bg-mint-500 animate-ping"></span> Jawaban Tersimpan Otomatis
+      </span>
     </div>
-  `;
-}
 
-// ---------------------------------------------------------
-// 9. SEMUA FORM MODAL CRUD YANG BERFUNGSI PENUH
-// ---------------------------------------------------------
-function openModal(htmlContent) {
-  const modal = document.getElementById('dynamic-modal');
-  document.getElementById('dynamic-modal-content').innerHTML = htmlContent;
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
-  safeCreateIcons();
-}
+    <!-- Split Workspace CBT -->
+    <div class="flex-1 overflow-y-auto p-4 lg:p-6">
+      <div class="max-w-7xl mx-auto grid lg:grid-cols-12 gap-6 items-start">
+        <!-- Area Soal Utama -->
+        <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="bg-slate-50 border-b border-slate-200 px-6 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs font-bold uppercase text-slate-500">Soal Nomor</span>
+              <span id="cbt-current-num-badge" class="w-9 h-9 rounded-xl bg-brand-600 text-white font-extrabold text-base flex items-center justify-center shadow-sm">1</span>
+            </div>
+            <span id="cbt-question-points" class="px-3 py-1 rounded-full bg-mint-50 text-mint-700 border border-mint-200 text-xs font-bold">Bobot: 25 Poin</span>
+          </div>
 
-function closeModal() {
-  const modal = document.getElementById('dynamic-modal');
-  modal.classList.add('hidden');
-  modal.classList.remove('flex');
-}
+          <div id="cbt-question-body" class="p-6 lg:p-8 flex-1 space-y-5 text-base"></div>
 
-// 1) MODAL TAMBAH MATERI
-function openAddMaterialModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tambah Materi Pembelajaran</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewMaterial(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Materi</label>
-        <input id="mat-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Contoh: Pengenalan Flowchart" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="mat-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
+          <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" id="btn-cbt-prev" onclick="prevCbtQuestion()"
+              class="px-5 py-2.5 rounded-xl bg-slate-600 hover:bg-slate-700 disabled:opacity-40 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Soal Sebelumnya
+            </button>
+
+            <button type="button" id="btn-cbt-doubt" onclick="toggleCbtDoubt()"
+              class="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-extrabold flex items-center gap-2 shadow-sm">
+              <i data-lucide="help-circle" class="w-4 h-4"></i> Ragu-Ragu
+            </button>
+
+            <button type="button" id="btn-cbt-next" onclick="nextCbtQuestion()"
+              class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm">
+              <span>Soal Selanjutnya</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
-          <select id="mat-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Tautan Materi / Video (Opsional)</label>
-        <input id="mat-url" type="url" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="https://..." />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat</label>
-        <textarea id="mat-desc" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Materi</button>
-      </div>
-    </form>
-  `);
-}
 
-async function submitNewMaterial(e) {
-  e.preventDefault();
-  const title = document.getElementById('mat-title').value;
-  const classSel = document.getElementById('mat-class');
-  const subjSel = document.getElementById('mat-subject');
-  const external_url = document.getElementById('mat-url').value;
-  const description = document.getElementById('mat-desc').value;
+        <!-- Panel Navigasi Nomor Soal -->
+        <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="font-bold text-sm text-slate-800 flex items-center gap-2">
+              <i data-lucide="grid" class="w-4 h-4 text-brand-600"></i> Navigasi Nomor Soal
+            </h3>
+            <span id="cbt-progress-text" class="text-xs font-bold text-mint-600">0/0 Dijawab</span>
+          </div>
 
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('learning_materials').insert({
-      title, description, external_url,
-      class_id: classSel.value,
-      subject_id: subjSel.value,
-      teacher_id: state.user.id,
-      visibility: 'published'
-    });
-    if (error) return showToast('Gagal menyimpan: ' + error.message, 'error');
-  } else {
-    state.cache.materials.unshift({
-      id: 'mat-' + Date.now(),
-      title, description, external_url,
-      class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-      subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika',
-      visibility: 'published',
-      created_at: new Date().toISOString().slice(0, 10)
-    });
-  }
+          <div id="cbt-number-grid" class="grid grid-cols-5 gap-2.5"></div>
 
-  closeModal();
-  showToast('Materi berhasil dipublikasikan!', 'success');
-  renderModuleContent('materials');
-}
+          <div class="pt-4 border-t border-slate-100 space-y-2 text-xs">
+            <p class="font-bold text-slate-500 uppercase text-[10px]">Keterangan Warna:</p>
+            <div class="grid grid-cols-2 gap-2">
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-brand-600 inline-block"></span><span class="text-slate-600">Sedang Dibuka</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-mint-500 inline-block"></span><span class="text-slate-600">Sudah Dijawab</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-amber-400 inline-block"></span><span class="text-slate-600">Ragu-Ragu</span></div>
+              <div class="flex items-center gap-2"><span class="w-4 h-4 rounded bg-white border-2 border-slate-300 inline-block"></span><span class="text-slate-600">Belum Dijawab</span></div>
+            </div>
+          </div>
 
-// 2) MODAL BUAT TUGAS BARU
-function openAddAssignmentModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Buat Tugas Baru</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewAssignment(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Tugas</label>
-        <input id="asg-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Contoh: Proyek Flowchart Kasir Sederhana" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="asg-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
-          <select id="asg-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Batas Pengumpulan</label>
-          <input id="asg-due" type="datetime-local" value="2026-12-20T23:59" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Skor Maksimal</label>
-          <input id="asg-max" type="number" value="100" min="1" max="100" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Instruksi Pengerjaan</label>
-        <textarea id="asg-inst" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Publikasikan Tugas</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitNewAssignment(e) {
-  e.preventDefault();
-  const title = document.getElementById('asg-title').value;
-  const classSel = document.getElementById('asg-class');
-  const subjSel = document.getElementById('asg-subject');
-  const due_at = document.getElementById('asg-due').value;
-  const max_score = Number(document.getElementById('asg-max').value);
-  const instructions = document.getElementById('asg-inst').value;
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('assignments').insert({
-      title, instructions, due_at, max_score,
-      class_id: classSel.value,
-      subject_id: subjSel.value,
-      teacher_id: state.user.id,
-      status: 'published'
-    });
-    if (error) return showToast('Gagal menyimpan tugas: ' + error.message, 'error');
-  } else {
-    state.cache.assignments.unshift({
-      id: 'asg-' + Date.now(),
-      title, instructions, due_at, max_score,
-      class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-      subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika',
-      status: 'published',
-      submitted_count: 0
-    });
-  }
-
-  closeModal();
-  showToast('Tugas baru berhasil dibuat!', 'success');
-  renderModuleContent('assignments');
-}
-
-// 3) MODAL KUMPUL TUGAS (SISWA) & NILAI TUGAS (GURU)
-function openSubmitAssignmentModal(id, title) {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Kumpulkan Tugas</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <p class="text-xs text-brand-700 font-semibold bg-brand-50 p-3 rounded-xl mb-4">${title}</p>
-    <form onsubmit="submitStudentAssignment(event, '${id}')" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Jawaban Teks / Penjelasan</label>
-        <textarea id="sub-answer" rows="4" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Tuliskan jawaban atau catatan tugas Anda..."></textarea>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Tautan File / Google Drive / Scratch (Opsional)</label>
-        <input id="sub-file" type="url" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="https://..." />
-      </div>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Kirim Jawaban</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitStudentAssignment(e, assignmentId) {
-  e.preventDefault();
-  const answer_text = document.getElementById('sub-answer').value;
-  const file_url = document.getElementById('sub-file').value;
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('assignment_submissions').upsert({
-      assignment_id: assignmentId,
-      student_id: state.user.id,
-      answer_text,
-      file_url
-    }, { onConflict: 'assignment_id,student_id' });
-    if (error) return showToast('Gagal mengirim tugas: ' + error.message, 'error');
-  }
-
-  closeModal();
-  showToast('Tugas berhasil dikumpulkan ke sistem!', 'success');
-}
-
-function openGradeSubmissionModal(id, title) {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Penilaian Tugas Siswa</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <p class="text-xs text-slate-600 mb-4">Tugas: <strong>${title}</strong></p>
-    <div class="space-y-3 text-xs">
-      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-        <div>
-          <p class="font-bold text-slate-800">Ahmad Fauzi (IX-A)</p>
-          <p class="text-slate-500">Tautan: [https://scratch.mit.edu/projects/99812](https://scratch.mit.edu/projects/99812)</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <input type="number" value="95" min="0" max="100" class="w-16 px-2 py-1 rounded border border-slate-300 font-bold text-center" />
-          <button type="button" onclick="closeModal(); showToast('Nilai tugas siswa disimpan!', 'success')" class="px-3 py-1.5 bg-mint-600 text-white font-bold rounded-lg">Simpan</button>
+          <button type="button" onclick="submitCbtExam(false)"
+            class="w-full py-3.5 rounded-xl bg-gradient-to-r from-mint-600 to-emerald-600 hover:opacity-95 text-white font-extrabold text-xs uppercase tracking-wider shadow-md flex items-center justify-center gap-2">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i> Selesai & Kumpulkan Ujian
+          </button>
         </div>
       </div>
     </div>
-  `);
-}
+  </div>
 
-// 4) MODAL BUAT PAKET UJIAN CBT & TAMBAH SOAL
-function openAddExamModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Buat Paket Ujian CBT</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- ==================== VIEW 1: LOGIN PAGE ==================== -->
+  <div id="auth-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-mint-50">
+    <div class="max-w-4xl w-full bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden grid md:grid-cols-12">
+
+      <!-- Left Branding Panel -->
+      <div class="md:col-span-5 bg-gradient-to-br from-brand-700 via-brand-600 to-mint-600 p-8 text-white flex flex-col justify-between relative overflow-hidden">
+        <div class="pointer-events-none absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl"></div>
+        <div class="pointer-events-none absolute -left-10 -bottom-10 w-44 h-44 bg-mint-400/20 rounded-full blur-2xl"></div>
+
+        <div class="relative z-10">
+          <div class="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-md px-3.5 py-2 rounded-2xl mb-6">
+            <i data-lucide="graduation-cap" class="w-6 h-6 text-mint-100"></i>
+            <span class="font-bold tracking-wide text-sm">SMART CLASSROOM</span>
+          </div>
+          <h1 class="text-2xl md:text-3xl font-extrabold leading-tight mb-3">
+            Platform LMS & CBT SMP Terpadu
+          </h1>
+          <p class="text-brand-100 text-sm leading-relaxed">
+            Kelola pembelajaran Kurikulum Merdeka, absensi kelas, bank soal CBT, jurnal mengajar, dan rekap nilai dalam satu ekosistem terintegrasi.
+          </p>
+        </div>
+
+        <div class="relative z-20 space-y-3 mt-8">
+          <div class="flex items-center gap-3 text-xs bg-white/10 p-3 rounded-xl border border-white/10">
+            <i data-lucide="shield-check" class="w-5 h-5 text-mint-200 shrink-0"></i>
+            <span>Dilindungi Supabase Row Level Security (RLS) Multi-Role</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 text-xs bg-slate-900/25 px-3.5 py-2.5 rounded-xl border border-white/15">
+            <span id="connection-badge" class="inline-flex items-center gap-2 font-medium truncate">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span>
+              <span>Siap Atur API</span>
+            </span>
+            <button type="button" onclick="toggleConfigModal(true)"
+              class="px-3 py-1.5 rounded-lg bg-white text-brand-700 hover:bg-brand-50 font-bold text-xs shadow-xs shrink-0 cursor-pointer">
+              Atur API
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Login Form -->
+      <div class="md:col-span-7 p-8 md:p-10 flex flex-col justify-center">
+        <div class="mb-6">
+          <h2 class="text-2xl font-bold text-slate-800">Selamat Datang Kembali</h2>
+          <p class="text-sm text-slate-500 mt-1">Masuk menggunakan akun sekolah Anda atau coba mode pratinjau langsung.</p>
+        </div>
+
+        <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Email Sekolah</label>
+            <div class="relative">
+              <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input id="login-email" type="email" required placeholder="nama@sekolah.sch.id"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input id="login-password" type="password" required placeholder="••••••••"
+                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 outline-none" />
+            </div>
+          </div>
+
+          <button type="submit" id="btn-login"
+            class="w-full py-3 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-900 text-white font-semibold rounded-xl text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Masuk ke Portal LMS</span>
+          </button>
+        </form>
+
+        <div class="mt-7 pt-6 border-t border-slate-100">
+          <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider text-center mb-3">
+            Mode Pratinjau UI (Langsung Jalan Tanpa DB)
+          </p>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" onclick="enterDemoMode('admin')"
+              class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-purple-500 hover:bg-purple-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="shield" class="w-4 h-4 text-purple-600"></i> Admin
+            </button>
+            <button type="button" onclick="enterDemoMode('teacher')"
+              class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-mint-500 hover:bg-mint-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="book-open-check" class="w-4 h-4 text-mint-600"></i> Guru
+            </button>
+            <button type="button" onclick="enterDemoMode('student')"
+              class="py-2.5 px-3 rounded-xl border border-slate-200 hover:border-brand-500 hover:bg-brand-50 text-xs font-bold text-slate-700 flex items-center justify-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="user-check" class="w-4 h-4 text-brand-600"></i> Siswa
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
-    <form onsubmit="submitNewExam(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Ujian CBT</label>
-        <input id="exm-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Contoh: Ulangan Harian Berpikir Komputasional" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="exm-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
-          <select id="exm-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Durasi (Menit)</label>
-          <input id="exm-dur" type="number" value="60" min="5" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">KKM / Nilai Lulus</label>
-          <input id="exm-kkm" type="number" value="75" min="0" max="100" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Ujian</label>
-        <textarea id="exm-desc" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan Paket Ujian</button>
-      </div>
-    </form>
-  `);
-}
+  </div>
 
-async function submitNewExam(e) {
-  e.preventDefault();
-  const title = document.getElementById('exm-title').value;
-  const classSel = document.getElementById('exm-class');
-  const subjSel = document.getElementById('exm-subject');
-  const duration_minutes = Number(document.getElementById('exm-dur').value);
-  const passing_score = Number(document.getElementById('exm-kkm').value);
-  const description = document.getElementById('exm-desc').value;
+  <!-- ==================== VIEW 2: MAIN APP SHELL ==================== -->
+  <div id="app-view" class="hidden min-h-screen flex bg-slate-50">
 
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('exams').insert({
-      title, description, duration_minutes, passing_score,
-      class_id: classSel.value,
-      subject_id: subjSel.value,
-      teacher_id: state.user.id,
-      status: 'published'
-    });
-    if (error) return showToast('Gagal membuat ujian: ' + error.message, 'error');
-  } else {
-    state.cache.exams.unshift({
-      id: 'exm-' + Date.now(),
-      title, description, duration_minutes, passing_score,
-      class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-      subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika',
-      status: 'published',
-      questions: []
-    });
-  }
+    <!-- Mobile Overlay -->
+    <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 z-30 hidden lg:hidden"></div>
 
-  closeModal();
-  showToast('Paket ujian CBT dibuat! Silakan klik "+ Tambah Soal" untuk mengisi butir soal.', 'success');
-  renderModuleContent('exams');
-}
+    <!-- LEFT VERTICAL SIDEBAR -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+      <div class="h-16 px-6 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-mint-500 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 id="sidebar-school-name" class="font-bold text-sm text-slate-800 leading-tight truncate max-w-[160px]">SMP SMART CLASSROOM</h1>
+            <span id="sidebar-academic-year" class="text-[11px] font-medium text-mint-600">TA 2026/2027</span>
+          </div>
+        </div>
+        <button type="button" onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
 
-function openAddQuestionModal(examId) {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tambah Butir Soal CBT</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      <!-- User Card -->
+      <div class="p-4 mx-3 mt-4 rounded-2xl bg-gradient-to-r from-brand-50 to-mint-50 border border-brand-100/60">
+        <div class="flex items-center gap-3">
+          <div id="user-avatar" class="w-10 h-10 rounded-full bg-brand-600 text-white font-bold flex items-center justify-center text-sm shrink-0">DW</div>
+          <div class="min-w-0 flex-1">
+            <p id="user-fullname" class="text-xs font-bold text-slate-800 truncate">Pengguna</p>
+            <div class="flex items-center gap-1.5 mt-0.5">
+              <span id="user-role-badge" class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-white text-brand-700 border border-brand-200">ROLE</span>
+              <span id="mode-indicator" class="text-[10px] text-slate-500">• Live</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav id="sidebar-nav" class="flex-1 overflow-y-auto py-3 px-3 space-y-1"></nav>
+
+      <!-- Bottom Sidebar Actions -->
+      <div class="p-4 border-t border-slate-100 space-y-1.5">
+        <button type="button" onclick="toggleConfigModal(true)" class="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">
+          <span class="w-7 h-7 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center"><i data-lucide="database" class="w-4 h-4"></i></span>
+          <span>Pengaturan API Supabase</span>
+        </button>
+        <button type="button" onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-xl transition">
+          <span class="w-7 h-7 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center"><i data-lucide="log-out" class="w-4 h-4"></i></span>
+          <span>Keluar Aplikasi</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="h-16 bg-white/85 backdrop-blur-md border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between sticky top-0 z-20">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="toggleSidebar(true)" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+          <div>
+            <h2 id="page-title" class="text-base lg:text-lg font-bold text-slate-800">Dashboard</h2>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">Ringkasan aktivitas akademik</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div id="demo-role-switcher" class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl text-xs">
+            <button type="button" onclick="switchDemoRole('admin')" data-demorole="admin" class="px-2.5 py-1 rounded-lg font-semibold">Admin</button>
+            <button type="button" onclick="switchDemoRole('teacher')" data-demorole="teacher" class="px-2.5 py-1 rounded-lg font-semibold">Guru</button>
+            <button type="button" onclick="switchDemoRole('student')" data-demorole="student" class="px-2.5 py-1 rounded-lg font-semibold">Siswa</button>
+          </div>
+          <button type="button" onclick="refreshCurrentModule()" title="Muat Ulang" class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 p-4 lg:p-8 max-w-7xl w-full mx-auto"></main>
     </div>
-    <form onsubmit="submitNewQuestion(event, '${examId}')" class="space-y-3.5">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Pertanyaan Soal</label>
-        <textarea id="q-text" rows="3" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Tulis pertanyaan soal di sini..."></textarea>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Opsi A</label>
-          <input id="q-opt-a" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Opsi B</label>
-          <input id="q-opt-b" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Opsi C</label>
-          <input id="q-opt-c" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Opsi D</label>
-          <input id="q-opt-d" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kunci Jawaban Benar</label>
-          <select id="q-correct" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-mint-700">
-            <option value="0">Opsi A</option>
-            <option value="1">Opsi B</option>
-            <option value="2">Opsi C</option>
-            <option value="3">Opsi D</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Bobot Poin</label>
-          <input id="q-points" type="number" value="25" min="1" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Soal</button>
-      </div>
-    </form>
-  `);
-}
+  </div>
 
-async function submitNewQuestion(e, examId) {
-  e.preventDefault();
-  const question_text = document.getElementById('q-text').value;
-  const options = [
-    document.getElementById('q-opt-a').value,
-    document.getElementById('q-opt-b').value,
-    document.getElementById('q-opt-c').value,
-    document.getElementById('q-opt-d').value
-  ];
-  const correctIdx = Number(document.getElementById('q-correct').value);
-  const correct_answer = options[correctIdx];
-  const points = Number(document.getElementById('q-points').value);
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================
+    // 1. KONFIGURASI SUPABASE (ISI DI SINI JIKA INGIN PERMANEN)
+    // =========================================================
+    const DEFAULT_SUPABASE_URL = '';
+    const DEFAULT_SUPABASE_ANON_KEY = '';
 
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('exam_questions').insert({
-      exam_id: examId,
-      question_text,
-      question_type: 'multiple_choice',
-      options,
-      correct_answer,
-      points
-    });
-    if (error) return showToast('Gagal menyimpan soal: ' + error.message, 'error');
-  } else {
-    const ex = state.cache.exams.find(x => x.id === examId);
-    if (ex) {
-      if (!ex.questions) ex.questions = [];
-      ex.questions.push({ id: 'q-' + Date.now(), question_text, question_type: 'multiple_choice', options, correct_answer, points });
+    let supabaseClient = null;
+    let state = {
+      isDemo: false,
+      user: null,
+      profile: null,
+      role: 'student',
+      activeMenu: 'dashboard',
+      schoolSettings: {
+        school_name: 'SMP SMART CLASSROOM',
+        npsn: '20219876',
+        address: 'Jl. Pendidikan No. 1, Lemahabang',
+        academic_year: '2026/2027'
+      },
+      cache: {
+        subjects: [], classes: [], materials: [], assignments: [],
+        exams: [], grades: [], journals: [], schedules: [], profiles: [], auditLogs: []
+      }
+    };
+
+    let cbtState = {
+      exam: null, questions: [], currentIndex: 0,
+      answers: {}, doubts: {}, secondsLeft: 3600, timerInterval: null, fontSize: 'text-base'
+    };
+
+    // Menu Sidebar dengan Ikon Berwarna (AI dihilangkan dari role 'student')
+    const MENU_CONFIG = [
+      {
+        section: 'UTAMA',
+        items: [
+          { id: 'dashboard', label: 'Dashboard', icon: 'layout-dashboard', iconBg: 'bg-blue-100 text-blue-600', roles: ['admin', 'teacher', 'student'], desc: 'Ringkasan aktivitas & jadwal hari ini' },
+          { id: 'schedules', label: 'Jadwal Pelajaran', icon: 'calendar-clock', iconBg: 'bg-cyan-100 text-cyan-600', roles: ['admin', 'teacher', 'student'], desc: 'Jadwal mingguan kelas & ruang belajar' }
+        ]
+      },
+      {
+        section: 'PEMBELAJARAN & CBT',
+        items: [
+          { id: 'materials', label: 'Materi Belajar', icon: 'book-open', iconBg: 'bg-emerald-100 text-emerald-600', roles: ['admin', 'teacher', 'student'], desc: 'Modul, bahan ajar, dan referensi digital' },
+          { id: 'assignments', label: 'Tugas Siswa', icon: 'clipboard-list', iconBg: 'bg-amber-100 text-amber-600', roles: ['admin', 'teacher', 'student'], desc: 'Penugasan & pengumpulan karya siswa' },
+          { id: 'exams', label: 'Ujian CBT', icon: 'monitor-check', iconBg: 'bg-purple-100 text-purple-600', roles: ['admin', 'teacher', 'student'], desc: 'Computer-Based Test & bank soal otomatis' },
+          { id: 'attendance', label: 'Absensi Kelas', icon: 'user-check', iconBg: 'bg-teal-100 text-teal-600', roles: ['admin', 'teacher', 'student'], desc: 'Sesi kehadiran & rekap presensi siswa' }
+        ]
+      },
+      {
+        section: 'EVALUASI & JURNAL',
+        items: [
+          { id: 'grades', label: 'Daftar Nilai', icon: 'award', iconBg: 'bg-rose-100 text-rose-600', roles: ['admin', 'teacher', 'student'], desc: 'Rekap nilai formatif, sumatif, dan CBT' },
+          { id: 'journals', label: 'Jurnal Mengajar', icon: 'notebook-pen', iconBg: 'bg-indigo-100 text-indigo-600', roles: ['admin', 'teacher'], desc: 'Catatan KBM, tujuan pembelajaran & refleksi' },
+          { id: 'ai_assistant', label: 'Asisten AI Mengajar', icon: 'sparkles', iconBg: 'bg-fuchsia-100 text-fuchsia-600', roles: ['admin', 'teacher'], desc: 'Asisten penyusunan perangkat ajar & soal AI' }
+        ]
+      },
+      {
+        section: 'ADMINISTRASI SEKOLAH',
+        items: [
+          { id: 'master_academic', label: 'Master Akademik', icon: 'school', iconBg: 'bg-sky-100 text-sky-600', roles: ['admin'], desc: 'Kelas & mata pelajaran' },
+          { id: 'users_roles', label: 'Pengguna & Role', icon: 'users', iconBg: 'bg-orange-100 text-orange-600', roles: ['admin'], desc: 'Manajemen profil Admin, Guru, dan Siswa' },
+          { id: 'school_settings', label: 'Profil Sekolah', icon: 'settings', iconBg: 'bg-lime-100 text-lime-700', roles: ['admin'], desc: 'Identitas sekolah & pengaturan sistem' },
+          { id: 'audit_logs', label: 'Log Aktivitas', icon: 'history', iconBg: 'bg-slate-200 text-slate-700', roles: ['admin'], desc: 'Audit trail aktivitas pengguna sistem' }
+        ]
+      }
+    ];
+
+    // Data Pratinjau Lengkap
+    const DEMO_DATA = {
+      subjects: [
+        { id: 'sub-1', name: 'Informatika', subject_code: 'INF' },
+        { id: 'sub-2', name: 'Matematika', subject_code: 'MAT' },
+        { id: 'sub-3', name: 'Bahasa Indonesia', subject_code: 'BIN' },
+        { id: 'sub-4', name: 'IPA', subject_code: 'IPA' }
+      ],
+      classes: [
+        { id: 'cls-1', name: 'IX-A', grade_level: 9, capacity: 36, homeroom_name: 'Didi Warnadi, S.Pd.' },
+        { id: 'cls-2', name: 'IX-B', grade_level: 9, capacity: 36, homeroom_name: 'Siti Aminah, S.Pd.' },
+        { id: 'cls-3', name: 'VIII-A', grade_level: 8, capacity: 34, homeroom_name: 'Budi Santoso, M.Pd.' }
+      ],
+      schedules: [
+        { id: 'sch-1', day_of_week: 1, start_time: '07:30', end_time: '09:00', room: 'Lab Komputer 1', class_name: 'IX-A', subject_name: 'Informatika', teacher_name: 'Didi Warnadi, S.Pd.' },
+        { id: 'sch-2', day_of_week: 2, start_time: '09:15', end_time: '10:45', room: 'Ruang IX-A', class_name: 'IX-A', subject_name: 'Matematika', teacher_name: 'Siti Aminah, S.Pd.' },
+        { id: 'sch-3', day_of_week: 5, start_time: '08:00', end_time: '09:30', room: 'Lab Komputer 1', class_name: 'IX-B', subject_name: 'Informatika', teacher_name: 'Didi Warnadi, S.Pd.' }
+      ],
+      materials: [
+        { id: 'mat-1', title: 'Algoritma & Pemrograman Visual Scratch', description: 'Pengenalan blok logika percabangan dan perulangan pada Scratch.', subject_name: 'Informatika', class_name: 'IX-A', visibility: 'published', external_url: 'https://scratch.mit.edu', created_at: '2026-12-01' },
+        { id: 'mat-2', title: 'Jaringan Komputer dan Internet', description: 'Topologi jaringan, protokol TCP/IP, dan keamanan data.', subject_name: 'Informatika', class_name: 'IX-A', visibility: 'published', external_url: 'https://kemdikbud.go.id', created_at: '2026-12-05' },
+        { id: 'mat-3', title: 'Persamaan Kuadrat & Grafik Fungsi', description: 'Menentukan akar persamaan kuadrat dengan pemfaktoran.', subject_name: 'Matematika', class_name: 'IX-A', visibility: 'published', external_url: '', created_at: '2026-12-08' }
+      ],
+      assignments: [
+        { id: 'asg-1', title: 'Membuat Game Edukasi Sederhana di Scratch', instructions: 'Buat proyek animasi interaktif minimal 2 sprite dan kirim tautan proyeknya.', class_name: 'IX-A', subject_name: 'Informatika', due_at: '2026-12-15T23:59', max_score: 100, status: 'published', submitted_count: 28 },
+        { id: 'asg-2', title: 'Analisis Dampak Sosial Media Sosial', instructions: 'Tuliskan ringkasan 300 kata mengenai etika digital dan hoaks.', class_name: 'IX-A', subject_name: 'Informatika', due_at: '2026-12-18T23:59', max_score: 100, status: 'published', submitted_count: 19 }
+      ],
+      exams: [
+        {
+          id: 'exm-1',
+          title: 'Penilaian Sumatif Akhir Semester — Informatika IX',
+          description: 'Ujian berbasis komputer mencakup Berpikir Komputasional, Algoritma, dan Sistem Komputer.',
+          class_name: 'IX-A', subject_name: 'Informatika', duration_minutes: 60, passing_score: 75, status: 'published',
+          questions: [
+            { id: 'q-1', question_text: 'Struktur algoritma yang menjalankan perintah berdasarkan kondisi benar atau salah (If-Else) dalam pemrograman disebut...', options: ['Sekuensial (Runtunan)', 'Percabangan (Selection)', 'Perulangan (Looping)', 'Deklarasi Variabel'], correct_answer: 'Percabangan (Selection)', points: 25 },
+            { id: 'q-2', question_text: 'Perangkat keras jaringan komputer yang berfungsi menghubungkan dua atau lebih jaringan berbeda serta mengatur rute paket data adalah...', options: ['Router', 'Switch Unmanaged', 'Monitor LED', 'Barcode Scanner'], correct_answer: 'Router', points: 25 },
+            { id: 'q-3', question_text: 'Dalam aplikasi Scratch, blok perintah yang digunakan untuk mengulang aksi secara terus-menerus tanpa henti adalah...', options: ['Repeat 10', 'Forever', 'If Then', 'Wait 1 Seconds'], correct_answer: 'Forever', points: 25 },
+            { id: 'q-4', question_text: 'Langkah berpikir komputasional dengan cara memecah masalah besar dan kompleks menjadi bagian-bagian kecil yang lebih mudah dikelola disebut...', options: ['Abstraksi', 'Dekomposisi', 'Pengenalan Pola', 'Algoritma'], correct_answer: 'Dekomposisi', points: 25 }
+          ]
+        }
+      ],
+      grades: [
+        { id: 'grd-1', student_name: 'Ahmad Fauzi', nisn: '0091234501', class_name: 'IX-A', subject_name: 'Informatika', assessment_name: 'Praktik Scratch', assessment_type: 'formatif', score: 92 },
+        { id: 'grd-2', student_name: 'Nabila Putri', nisn: '0091234502', class_name: 'IX-A', subject_name: 'Informatika', assessment_name: 'Praktik Scratch', assessment_type: 'formatif', score: 88 },
+        { id: 'grd-3', student_name: 'Rizky Pratama', nisn: '0091234503', class_name: 'IX-A', subject_name: 'Informatika', assessment_name: 'CBT Tengah Semester', assessment_type: 'sumatif', score: 85 }
+      ],
+      journals: [
+        { id: 'jrn-1', journal_date: '2026-12-10', class_name: 'IX-A', subject_name: 'Informatika', topic: 'Logika Percabangan If-Else', learning_objectives: 'Siswa mampu menerapkan blok kontrol bersyarat.', activities: 'Praktik terbimbing di Lab Komputer 1.', reflection: '95% siswa berhasil menyelesaikan tantangan tepat waktu.' }
+      ],
+      profiles: [
+        { id: 'u-1', full_name: 'Didi Warnadi, S.Pd.', email: 'didi.warnadi@smp.sch.id', role: 'teacher', nip: '198805122019031004' },
+        { id: 'u-2', full_name: 'Administrator Sekolah', email: 'admin@smp.sch.id', role: 'admin', nip: '198001012010011001' },
+        { id: 'u-3', full_name: 'Ahmad Fauzi', email: 'ahmad.fauzi@siswa.smp.sch.id', role: 'student', nisn: '0091234501' },
+        { id: 'u-4', full_name: 'Nabila Putri', email: 'nabila.putri@siswa.smp.sch.id', role: 'student', nisn: '0091234502' }
+      ],
+      auditLogs: [
+        { id: 101, action: 'PUBLISH_EXAM', table_name: 'exams', created_at: '2026-12-11 08:15:00' },
+        { id: 102, action: 'CREATE_ATTENDANCE', table_name: 'attendance_sessions', created_at: '2026-12-10 07:35:12' }
+      ]
+    };
+
+    function safeIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
     }
-  }
 
-  closeModal();
-  showToast('Butir soal berhasil ditambahkan ke paket ujian!', 'success');
-  renderModuleContent('exams');
-}
+    // ---------------------------------------------------------
+    // 2. KONEKSI SUPABASE & LOGIN
+    // ---------------------------------------------------------
+    function initSupabase() {
+      const savedUrl = (localStorage.getItem('smart_lms_sb_url') || DEFAULT_SUPABASE_URL).trim();
+      const savedKey = (localStorage.getItem('smart_lms_sb_key') || DEFAULT_SUPABASE_ANON_KEY).trim();
 
-// 5) SIMPAN ABSENSI
-async function saveAttendanceSession() {
-  const class_id = document.getElementById('att-class').value;
-  const subject_id = document.getElementById('att-subject').value;
-  const session_date = document.getElementById('att-date').value;
+      document.getElementById('input-sb-url').value = savedUrl;
+      document.getElementById('input-sb-key').value = savedKey;
 
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('attendance_sessions').insert({
-      class_id, subject_id, session_date,
-      teacher_id: state.user.id,
-      topic: 'Pertemuan Kelas'
+      const badge = document.getElementById('connection-badge');
+      if (!savedUrl || !savedKey) {
+        supabaseClient = null;
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-300 shrink-0"></span><span>Siap Hubungkan DB</span>`;
+        return;
+      }
+
+      if (!window.supabase) {
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span><span>Offline (Gunakan Demo)</span>`;
+        return;
+      }
+
+      try {
+        supabaseClient = window.supabase.createClient(savedUrl, savedKey);
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-mint-300 shrink-0"></span><span>API Supabase Aktif</span>`;
+        checkSession();
+      } catch (err) {
+        supabaseClient = null;
+        badge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0"></span><span>URL/Key Tidak Valid</span>`;
+      }
+    }
+
+    async function checkSession() {
+      if (!supabaseClient) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session && session.user) await loadUser(session.user);
+    }
+
+    async function loadUser(authUser) {
+      state.isDemo = false;
+      state.user = authUser;
+
+      const { data: profile } = await supabaseClient.from('profiles').select('*').eq('id', authUser.id).single();
+      state.profile = profile || { id: authUser.id, full_name: authUser.email.split('@')[0], email: authUser.email };
+
+      const { data: roles } = await supabaseClient.from('user_roles').select('role').eq('user_id', authUser.id);
+      const list = (roles || []).map(r => r.role);
+      state.role = list.includes('admin') ? 'admin' : list.includes('teacher') ? 'teacher' : 'student';
+
+      const { data: settings } = await supabaseClient.from('school_settings').select('*').limit(1).single();
+      if (settings) state.schoolSettings = settings;
+
+      launchShell();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showToast('Atur URL & Anon Key Supabase terlebih dahulu, atau pilih Mode Pratinjau.', 'warning');
+        toggleConfigModal(true);
+        return;
+      }
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi...';
+
+      const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+      btn.innerHTML = `<i data-lucide="log-in" class="w-4 h-4"></i><span>Masuk ke Portal LMS</span>`;
+      safeIcons();
+
+      if (error) return showToast('Login gagal: ' + error.message, 'error');
+      showToast('Berhasil masuk ke SMART CLASSROOM!', 'success');
+      await loadUser(data.user);
+    }
+
+    async function handleLogout() {
+      if (!state.isDemo && supabaseClient) await supabaseClient.auth.signOut();
+      state.user = null;
+      state.isDemo = false;
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('auth-view').classList.remove('hidden');
+      showToast('Berhasil keluar dari sistem.', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 3. DEMO MODE & NAVIGASI SHELL
+    // ---------------------------------------------------------
+    function enterDemoMode(role) {
+      state.isDemo = true;
+      state.cache = JSON.parse(JSON.stringify(DEMO_DATA));
+      switchDemoRole(role, false);
+      launchShell();
+      showToast(`Masuk Mode Pratinjau sebagai ${role.toUpperCase()}`, 'success');
+    }
+
+    function switchDemoRole(role, rerender = true) {
+      state.role = role;
+      const users = {
+        admin: { id: 'u-2', full_name: 'Administrator Sekolah', email: 'admin@smp.sch.id' },
+        teacher: { id: 'u-1', full_name: 'Didi Warnadi, S.Pd.', email: 'didi.warnadi@smp.sch.id' },
+        student: { id: 'u-3', full_name: 'Ahmad Fauzi (Kelas IX-A)', email: 'ahmad.fauzi@siswa.smp.sch.id' }
+      };
+      state.profile = users[role];
+      state.activeMenu = 'dashboard';
+
+      document.querySelectorAll('#demo-role-switcher button').forEach(b => {
+        b.className = b.dataset.demorole === role
+          ? 'px-2.5 py-1 rounded-lg font-bold bg-white text-brand-700 shadow-sm'
+          : 'px-2.5 py-1 rounded-lg font-medium text-slate-600 hover:text-slate-900';
+      });
+
+      if (rerender) {
+        updateHeaderUI();
+        renderSidebar();
+        navigateTo('dashboard');
+      }
+    }
+
+    function launchShell() {
+      document.getElementById('auth-view').classList.add('hidden');
+      document.getElementById('app-view').classList.remove('hidden');
+      const sw = document.getElementById('demo-role-switcher');
+      sw.classList.toggle('hidden', !state.isDemo);
+      sw.classList.toggle('flex', state.isDemo);
+      updateHeaderUI();
+      renderSidebar();
+      navigateTo('dashboard');
+    }
+
+    function updateHeaderUI() {
+      const name = state.profile?.full_name || 'Pengguna';
+      const initials = name.split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase();
+      const roleMap = { admin: 'Administrator', teacher: 'Guru Mapel', student: 'Siswa' };
+      document.getElementById('sidebar-school-name').textContent = state.schoolSettings.school_name;
+      document.getElementById('sidebar-academic-year').textContent = `TA ${state.schoolSettings.academic_year || '2026/2027'}`;
+      document.getElementById('user-avatar').textContent = initials || 'U';
+      document.getElementById('user-fullname').textContent = name;
+      document.getElementById('user-role-badge').textContent = roleMap[state.role] || state.role;
+      document.getElementById('mode-indicator').textContent = state.isDemo ? '• Mode Demo' : '• Supabase Live';
+    }
+
+    function renderSidebar() {
+      const nav = document.getElementById('sidebar-nav');
+      nav.innerHTML = MENU_CONFIG.map(group => {
+        const items = group.items.filter(i => i.roles.includes(state.role));
+        if (!items.length) return '';
+        return `
+          <div class="pt-3 pb-1 px-3"><p class="text-[10px] font-bold tracking-wider text-slate-400 uppercase">${group.section}</p></div>
+          ${items.map(item => `
+            <button type="button" onclick="navigateTo('${item.id}')"
+              class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-50 transition ${state.activeMenu === item.id ? 'active' : ''}">
+              <span class="w-8 h-8 rounded-lg ${item.iconBg} flex items-center justify-center shrink-0">
+                <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+              </span>
+              <span class="truncate">${item.label}</span>
+            </button>
+          `).join('')}
+        `;
+      }).join('');
+      safeIcons();
+    }
+
+    function navigateTo(menuId) {
+      if (state.role === 'student' && menuId === 'ai_assistant') menuId = 'dashboard';
+      state.activeMenu = menuId;
+      renderSidebar();
+      toggleSidebar(false);
+
+      let meta = { label: 'Dashboard', desc: '' };
+      MENU_CONFIG.forEach(g => { const f = g.items.find(i => i.id === menuId); if (f) meta = f; });
+      document.getElementById('page-title').textContent = meta.label;
+      document.getElementById('page-subtitle').textContent = meta.desc;
+      renderModule(menuId);
+    }
+
+    function refreshCurrentModule() {
+      renderModule(state.activeMenu);
+      showToast('Data diperbarui', 'info');
+    }
+
+    // ---------------------------------------------------------
+    // 4. RENDERING KONTEN SETIAP MODUL
+    // ---------------------------------------------------------
+    async function renderModule(menuId) {
+      const el = document.getElementById('main-content');
+      if (!state.isDemo && supabaseClient) await syncSupabase(menuId);
+
+      switch (menuId) {
+        case 'dashboard': renderDashboard(el); break;
+        case 'schedules': renderSchedules(el); break;
+        case 'materials': renderMaterials(el); break;
+        case 'assignments': renderAssignments(el); break;
+        case 'exams': renderExams(el); break;
+        case 'attendance': renderAttendance(el); break;
+        case 'grades': renderGrades(el); break;
+        case 'journals': renderJournals(el); break;
+        case 'ai_assistant': renderAiAssistant(el); break;
+        case 'master_academic': renderMasterAcademic(el); break;
+        case 'users_roles': renderUsersRoles(el); break;
+        case 'school_settings': renderSchoolSettings(el); break;
+        case 'audit_logs': renderAuditLogs(el); break;
+      }
+      safeIcons();
+    }
+
+    async function syncSupabase(menuId) {
+      try {
+        const [subRes, clsRes] = await Promise.all([
+          supabaseClient.from('subjects').select('*').order('name'),
+          supabaseClient.from('classes').select('*, profiles:homeroom_teacher_id(full_name)').order('name')
+        ]);
+        if (subRes.data) state.cache.subjects = subRes.data;
+        if (clsRes.data) state.cache.classes = clsRes.data.map(c => ({ ...c, homeroom_name: c.profiles?.full_name || '-' }));
+
+        if (menuId === 'dashboard' || menuId === 'materials') {
+          const { data } = await supabaseClient.from('learning_materials').select('*, classes(name), subjects(name)').order('created_at', { ascending: false });
+          if (data) state.cache.materials = data.map(m => ({ ...m, class_name: m.classes?.name || '-', subject_name: m.subjects?.name || '-' }));
+        }
+        if (menuId === 'dashboard' || menuId === 'assignments') {
+          const { data } = await supabaseClient.from('assignments').select('*, classes(name), subjects(name)').order('created_at', { ascending: false });
+          if (data) state.cache.assignments = data.map(a => ({ ...a, class_name: a.classes?.name || '-', subject_name: a.subjects?.name || '-' }));
+        }
+        if (menuId === 'dashboard' || menuId === 'exams') {
+          const { data } = await supabaseClient.from('exams').select('*, classes(name), subjects(name), exam_questions(*)').order('created_at', { ascending: false });
+          if (data) state.cache.exams = data.map(e => ({ ...e, class_name: e.classes?.name || '-', subject_name: e.subjects?.name || '-', questions: e.exam_questions || [] }));
+        }
+        if (menuId === 'dashboard' || menuId === 'schedules') {
+          const { data } = await supabaseClient.from('schedules').select('*, classes(name), subjects(name), profiles:teacher_id(full_name)').order('day_of_week');
+          if (data) state.cache.schedules = data.map(s => ({ ...s, class_name: s.classes?.name || '-', subject_name: s.subjects?.name || '-', teacher_name: s.profiles?.full_name || '-' }));
+        }
+        if (menuId === 'grades') {
+          const { data } = await supabaseClient.from('grades').select('*, profiles:student_id(full_name, nisn), classes(name), subjects(name)').order('created_at', { ascending: false });
+          if (data) state.cache.grades = data.map(g => ({ ...g, student_name: g.profiles?.full_name || 'Siswa', nisn: g.profiles?.nisn || '-', class_name: g.classes?.name || '-', subject_name: g.subjects?.name || '-' }));
+        }
+        if (menuId === 'journals') {
+          const { data } = await supabaseClient.from('teaching_journals').select('*, classes(name), subjects(name)').order('journal_date', { ascending: false });
+          if (data) state.cache.journals = data.map(j => ({ ...j, class_name: j.classes?.name || '-', subject_name: j.subjects?.name || '-' }));
+        }
+        if (menuId === 'users_roles') {
+          const { data } = await supabaseClient.from('profiles').select('*, user_roles(role)').order('full_name');
+          if (data) state.cache.profiles = data.map(p => ({ ...p, role: p.user_roles?.[0]?.role || 'student' }));
+        }
+        if (menuId === 'audit_logs') {
+          const { data } = await supabaseClient.from('audit_logs').select('*').order('created_at', { ascending: false }).limit(50);
+          if (data) state.cache.auditLogs = data;
+        }
+      } catch (err) { console.warn(err.message); }
+    }
+
+    function renderDashboard(el) {
+      const stats = [
+        { label: 'Total Kelas Aktif', value: state.cache.classes.length, icon: 'school', color: 'bg-blue-100 text-blue-600' },
+        { label: 'Materi Dipublikasi', value: state.cache.materials.length, icon: 'book-open', color: 'bg-emerald-100 text-emerald-600' },
+        { label: 'Tugas Berjalan', value: state.cache.assignments.length, icon: 'clipboard-list', color: 'bg-amber-100 text-amber-600' },
+        { label: 'Ujian CBT', value: state.cache.exams.length, icon: 'monitor-check', color: 'bg-purple-100 text-purple-600' }
+      ];
+      const days = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+      el.innerHTML = `
+        <div class="rounded-3xl bg-gradient-to-r from-brand-700 via-brand-600 to-mint-600 p-6 lg:p-8 text-white shadow-lg mb-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-semibold mb-2">${state.schoolSettings.school_name}</span>
+            <h3 class="text-2xl font-bold">Halo, ${state.profile?.full_name}!</h3>
+            <p class="text-brand-100 text-sm mt-1">Selamat beraktivitas. Seluruh modul akademik aktif sesuai hak akses <strong>${state.role.toUpperCase()}</strong>.</p>
+          </div>
+          <button type="button" onclick="navigateTo('exams')" class="px-4 py-2.5 bg-white text-brand-700 font-bold text-xs rounded-xl shadow-sm hover:bg-brand-50 flex items-center gap-2 shrink-0">
+            <i data-lucide="monitor-check" class="w-4 h-4 text-purple-600"></i> Portal Ujian CBT
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          ${stats.map(s => `
+            <div class="glass-card rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <div class="w-11 h-11 rounded-xl ${s.color} flex items-center justify-center"><i data-lucide="${s.icon}" class="w-5 h-5"></i></div>
+                <span class="text-2xl font-extrabold text-slate-800">${s.value}</span>
+              </div>
+              <p class="text-xs font-semibold text-slate-500">${s.label}</p>
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-6">
+          <div class="lg:col-span-7 glass-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="calendar-clock" class="w-4 h-4 text-cyan-600"></i> Jadwal Pelajaran Terdekat</h4>
+              <button type="button" onclick="navigateTo('schedules')" class="text-xs font-semibold text-brand-600 hover:underline">Lihat Semua</button>
+            </div>
+            <div class="space-y-3">
+              ${state.cache.schedules.slice(0, 4).map(sch => `
+                <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 border border-slate-100">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-100 text-cyan-700 font-bold text-xs flex items-center justify-center">${days[sch.day_of_week]?.slice(0, 3) || 'HR'}</div>
+                    <div>
+                      <p class="text-sm font-bold text-slate-800">${sch.subject_name} <span class="text-xs font-medium text-brand-600">(${sch.class_name})</span></p>
+                      <p class="text-xs text-slate-500">${sch.teacher_name} • ${sch.room || 'Kelas'}</p>
+                    </div>
+                  </div>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-slate-200">${(sch.start_time || '').slice(0,5)} - ${(sch.end_time || '').slice(0,5)}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 glass-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-bold text-slate-800 flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4 text-emerald-600"></i> Materi Terbaru</h4>
+              <button type="button" onclick="navigateTo('materials')" class="text-xs font-semibold text-mint-600 hover:underline">Buka Materi</button>
+            </div>
+            <div class="space-y-3">
+              ${state.cache.materials.slice(0, 3).map(m => `
+                <div class="p-3.5 rounded-xl border border-slate-100">
+                  <div class="flex items-center justify-between text-[11px] font-semibold text-mint-600 mb-1">
+                    <span>${m.subject_name} • ${m.class_name}</span>
+                    <span class="uppercase px-2 py-0.5 rounded bg-mint-50">${m.visibility}</span>
+                  </div>
+                  <p class="text-sm font-bold text-slate-800 line-clamp-1">${m.title}</p>
+                  <p class="text-xs text-slate-500 line-clamp-1 mt-0.5">${m.description || ''}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSchedules(el) {
+      const days = ['', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div><h3 class="font-bold text-slate-800">Jadwal Pelajaran Mingguan</h3><p class="text-xs text-slate-500">Tabel: <code>public.schedules</code></p></div>
+            ${state.role === 'admin' ? `<button type="button" onclick="openAddScheduleModal()" class="px-4 py-2.5 bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Tambah Jadwal</button>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase"><th class="py-3 px-4">Hari</th><th class="py-3 px-4">Waktu</th><th class="py-3 px-4">Kelas</th><th class="py-3 px-4">Mapel</th><th class="py-3 px-4">Guru</th><th class="py-3 px-4">Ruang</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${state.cache.schedules.map(s => `
+                  <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-bold text-brand-700">${days[s.day_of_week] || s.day_of_week}</td>
+                    <td class="py-3 px-4 text-xs font-mono">${(s.start_time || '').slice(0,5)} - ${(s.end_time || '').slice(0,5)}</td>
+                    <td class="py-3 px-4"><span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">${s.class_name}</span></td>
+                    <td class="py-3 px-4 font-semibold">${s.subject_name}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${s.teacher_name}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${s.room || '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMaterials(el) {
+      const canManage = ['admin', 'teacher'].includes(state.role);
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div><h3 class="font-bold text-slate-800">Repositori Materi Pembelajaran</h3><p class="text-xs text-slate-500">Tabel: <code>public.learning_materials</code></p></div>
+          ${canManage ? `<button type="button" onclick="openAddMaterialModal()" class="px-4 py-2.5 bg-mint-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2"><i data-lucide="file-plus-2" class="w-4 h-4"></i> Buat Materi</button>` : ''}
+        </div>
+        <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          ${state.cache.materials.map(m => `
+            <div class="glass-card rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-bold">${m.subject_name} • ${m.class_name}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-mint-100 text-mint-700">${m.visibility}</span>
+                </div>
+                <h4 class="font-bold text-slate-800 text-base mb-2">${m.title}</h4>
+                <p class="text-xs text-slate-500 mb-4">${m.description || ''}</p>
+              </div>
+              <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] text-slate-400">${(m.created_at || '').slice(0,10)}</span>
+                ${m.external_url ? `<a href="${m.external_url}" target="_blank" class="inline-flex items-center gap-1 text-xs font-bold text-brand-600 hover:underline">Buka Tautan <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a>` : `<span class="text-xs font-semibold text-mint-600">Tersedia</span>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAssignments(el) {
+      const canManage = ['admin', 'teacher'].includes(state.role);
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div><h3 class="font-bold text-slate-800">Daftar Tugas Siswa</h3><p class="text-xs text-slate-500">Tabel: <code>assignments</code> & <code>assignment_submissions</code></p></div>
+          ${canManage ? `<button type="button" onclick="openAddAssignmentModal()" class="px-4 py-2.5 bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2"><i data-lucide="plus-circle" class="w-4 h-4"></i> Buat Tugas</button>` : ''}
+        </div>
+        <div class="space-y-4">
+          ${state.cache.assignments.map(a => `
+            <div class="glass-card rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-md bg-brand-50 text-brand-700 text-xs font-bold">${a.subject_name}</span>
+                  <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-semibold">Kelas ${a.class_name}</span>
+                  <span class="text-xs text-rose-600 font-semibold">Batas: ${(a.due_at || '-').replace('T', ' ').slice(0,16)}</span>
+                </div>
+                <h4 class="text-base font-bold text-slate-800">${a.title}</h4>
+                <p class="text-xs text-slate-500">${a.instructions || ''}</p>
+              </div>
+              <div class="shrink-0">
+                ${state.role === 'student'
+                  ? `<button type="button" onclick="openSubmitAssignmentModal('${a.id}', '${a.title.replace(/'/g, "\\'")}')" class="px-4 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl flex items-center gap-2"><i data-lucide="send" class="w-4 h-4"></i> Kumpulkan Tugas</button>`
+                  : `<button type="button" onclick="showToast('Membuka daftar jawaban terkumpul (${a.submitted_count || 0} siswa)', 'info')" class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-xs font-semibold rounded-xl">Periksa (${a.submitted_count || 0})</button>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderExams(el) {
+      const canManage = ['admin', 'teacher'].includes(state.role);
+      el.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+          <div><h3 class="font-bold text-slate-800">Ujian Berbasis Komputer (SMART CBT)</h3><p class="text-xs text-slate-500">Klik tombol di bawah untuk masuk ke mode CBT layar penuh</p></div>
+          ${canManage ? `<button type="button" onclick="openAddExamModal()" class="px-4 py-2.5 bg-brand-600 text-white text-xs font-semibold rounded-xl flex items-center gap-2"><i data-lucide="plus" class="w-4 h-4"></i> Buat Paket Ujian</button>` : ''}
+        </div>
+        <div class="grid md:grid-cols-2 gap-6">
+          ${state.cache.exams.map(ex => `
+            <div class="glass-card rounded-2xl p-6 shadow-sm border-t-4 border-t-purple-600 flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold">${ex.subject_name} • ${ex.class_name}</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-mint-100 text-mint-700">${ex.status}</span>
+                </div>
+                <h4 class="text-lg font-bold text-slate-800 mb-2">${ex.title}</h4>
+                <p class="text-xs text-slate-500 mb-4">${ex.description || ''}</p>
+                <div class="grid grid-cols-3 gap-2 p-3 rounded-xl bg-slate-50 text-center mb-5 border border-slate-100">
+                  <div><p class="text-[10px] text-slate-400 uppercase font-bold">Durasi</p><p class="text-xs font-bold">${ex.duration_minutes} Menit</p></div>
+                  <div class="border-x border-slate-200"><p class="text-[10px] text-slate-400 uppercase font-bold">KKM</p><p class="text-xs font-bold text-mint-600">${ex.passing_score}</p></div>
+                  <div><p class="text-[10px] text-slate-400 uppercase font-bold">Soal</p><p class="text-xs font-bold text-purple-700">${ex.questions?.length || 0} Butir</p></div>
+                </div>
+              </div>
+              <div class="flex gap-2">
+                ${state.role === 'student'
+                  ? `<button type="button" onclick="launchCbtEngine('${ex.id}')" class="w-full py-3 bg-gradient-to-r from-brand-600 to-mint-600 text-white text-xs font-bold rounded-xl shadow-md flex items-center justify-center gap-2"><i data-lucide="play-circle" class="w-4 h-4"></i> Mulai Ujian CBT</button>`
+                  : `<button type="button" onclick="openAddQuestionModal('${ex.id}')" class="flex-1 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i> Tambah Soal</button>
+                     <button type="button" onclick="launchCbtEngine('${ex.id}')" class="flex-1 py-2.5 bg-purple-600 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5"><i data-lucide="monitor-play" class="w-4 h-4"></i> Pratinjau CBT</button>`}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 5. CBT ENGINE FULLSCREEN
+    // ---------------------------------------------------------
+    function launchCbtEngine(examId) {
+      const exam = state.cache.exams.find(x => x.id === examId) || state.cache.exams[0];
+      if (!exam || !exam.questions?.length) return showToast('Paket ujian belum memiliki soal.', 'warning');
+
+      cbtState = { exam, questions: exam.questions, currentIndex: 0, answers: {}, doubts: {}, secondsLeft: (exam.duration_minutes || 60) * 60, timerInterval: null, fontSize: 'text-base' };
+      document.getElementById('cbt-subject-badge').textContent = `${exam.subject_name} • Kelas ${exam.class_name}`;
+      document.getElementById('cbt-exam-title').textContent = exam.title;
+      document.getElementById('cbt-student-name').textContent = state.profile?.full_name || 'Peserta CBT';
+      document.getElementById('cbt-student-role').textContent = state.role === 'student' ? 'Mode Ujian Aktif' : 'Pratinjau Guru/Admin';
+
+      const ov = document.getElementById('cbt-fullscreen-overlay');
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+
+      if (cbtState.timerInterval) clearInterval(cbtState.timerInterval);
+      cbtState.timerInterval = setInterval(() => {
+        cbtState.secondsLeft--;
+        const m = String(Math.floor(cbtState.secondsLeft / 60)).padStart(2, '0');
+        const s = String(cbtState.secondsLeft % 60).padStart(2, '0');
+        document.getElementById('cbt-timer-display').textContent = `${m}:${s}`;
+        if (cbtState.secondsLeft <= 0) submitCbtExam(true);
+      }, 1000);
+
+      renderCbtQuestion();
+      renderCbtGrid();
+      safeIcons();
+    }
+
+    function setCbtFontSize(cls) { cbtState.fontSize = cls; renderCbtQuestion(); }
+
+    function renderCbtQuestion() {
+      const q = cbtState.questions[cbtState.currentIndex];
+      const letters = ['A', 'B', 'C', 'D', 'E'];
+      document.getElementById('cbt-current-num-badge').textContent = cbtState.currentIndex + 1;
+      document.getElementById('cbt-question-points').textContent = `Bobot: ${q.points || 25} Poin`;
+
+      const body = document.getElementById('cbt-question-body');
+      body.className = `p-6 lg:p-8 flex-1 space-y-5 ${cbtState.fontSize}`;
+      const sel = cbtState.answers[q.id];
+
+      body.innerHTML = `
+        <div class="text-slate-800 font-medium leading-relaxed">${q.question_text}</div>
+        <div class="space-y-3 pt-2">
+          ${(q.options || []).map((opt, idx) => {
+            const active = sel === opt;
+            return `
+              <button type="button" onclick="selectCbtOpt('${q.id}', '${String(opt).replace(/'/g, "\\'")}')"
+                class="w-full text-left p-4 rounded-xl border-2 transition flex items-center gap-4 ${active ? 'border-brand-600 bg-brand-50' : 'border-slate-200 hover:border-brand-300'}">
+                <span class="w-9 h-9 rounded-lg font-extrabold text-sm flex items-center justify-center shrink-0 ${active ? 'bg-brand-600 text-white' : 'bg-slate-100 text-slate-600'}">${letters[idx]}</span>
+                <span class="${active ? 'text-brand-900 font-bold' : 'text-slate-700'}">${opt}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('btn-cbt-prev').disabled = cbtState.currentIndex === 0;
+      const nextBtn = document.getElementById('btn-cbt-next');
+      if (cbtState.currentIndex === cbtState.questions.length - 1) {
+        nextBtn.innerHTML = `<span>Selesai Ujian</span> <i data-lucide="check-circle" class="w-4 h-4"></i>`;
+        nextBtn.className = 'px-5 py-2.5 rounded-xl bg-mint-600 text-white text-xs font-bold flex items-center gap-2';
+        nextBtn.onclick = () => submitCbtExam(false);
+      } else {
+        nextBtn.innerHTML = `<span>Soal Selanjutnya</span> <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+        nextBtn.className = 'px-5 py-2.5 rounded-xl bg-brand-600 text-white text-xs font-bold flex items-center gap-2';
+        nextBtn.onclick = nextCbtQuestion;
+      }
+      safeIcons();
+    }
+
+    function selectCbtOpt(qId, val) { cbtState.answers[qId] = val; renderCbtQuestion(); renderCbtGrid(); }
+    function toggleCbtDoubt() { const id = cbtState.questions[cbtState.currentIndex].id; cbtState.doubts[id] = !cbtState.doubts[id]; renderCbtGrid(); }
+    function prevCbtQuestion() { if (cbtState.currentIndex > 0) { cbtState.currentIndex--; renderCbtQuestion(); renderCbtGrid(); } }
+    function nextCbtQuestion() { if (cbtState.currentIndex < cbtState.questions.length - 1) { cbtState.currentIndex++; renderCbtQuestion(); renderCbtGrid(); } }
+    function jumpCbt(idx) { cbtState.currentIndex = idx; renderCbtQuestion(); renderCbtGrid(); }
+
+    function renderCbtGrid() {
+      const grid = document.getElementById('cbt-number-grid');
+      document.getElementById('cbt-progress-text').textContent = `${Object.keys(cbtState.answers).length}/${cbtState.questions.length} Dijawab`;
+      grid.innerHTML = cbtState.questions.map((q, idx) => {
+        let cls = 'bg-white border-2 border-slate-200 text-slate-700';
+        if (idx === cbtState.currentIndex) cls = 'bg-brand-600 border-brand-600 text-white';
+        else if (cbtState.doubts[q.id]) cls = 'bg-amber-400 border-amber-400 text-slate-900';
+        else if (cbtState.answers[q.id]) cls = 'bg-mint-500 border-mint-500 text-white';
+        return `<button type="button" onclick="jumpCbt(${idx})" class="h-10 rounded-xl font-extrabold text-xs ${cls}">${idx + 1}</button>`;
+      }).join('');
+    }
+
+    function confirmExitCbt() { if (confirm('Keluar dari tampilan ujian CBT?')) closeCbt(); }
+    function closeCbt() {
+      clearInterval(cbtState.timerInterval);
+      const ov = document.getElementById('cbt-fullscreen-overlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+
+    function submitCbtExam(force) {
+      if (!force && Object.keys(cbtState.answers).length < cbtState.questions.length) {
+        if (!confirm('Masih ada soal yang belum dijawab. Yakin kumpulkan sekarang?')) return;
+      }
+      let score = 0;
+      cbtState.questions.forEach(q => { if (cbtState.answers[q.id] === q.correct_answer) score += Number(q.points || 0); });
+      state.cache.grades.unshift({
+        id: 'grd-' + Date.now(), student_name: state.profile?.full_name || 'Siswa', nisn: '0091234501',
+        class_name: cbtState.exam.class_name, subject_name: cbtState.exam.subject_name,
+        assessment_name: cbtState.exam.title, assessment_type: 'sumatif', score
+      });
+      closeCbt();
+      showToast(`Ujian selesai! Skor Akhir Anda: ${score}`, 'success');
+    }
+
+    // ---------------------------------------------------------
+    // 6. MODUL LAINNYA (ABSENSI, NILAI, JURNAL, AI, ADMIN)
+    // ---------------------------------------------------------
+    function renderAttendance(el) {
+      const students = ['Ahmad Fauzi', 'Nabila Putri', 'Rizky Pratama', 'Siti Nurhaliza'];
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+            <div><h3 class="font-bold text-slate-800">Presensi & Kehadiran Siswa</h3><p class="text-xs text-slate-500">Status SQL: <code>hadir, izin, sakit, alpa</code></p></div>
+            ${['admin', 'teacher'].includes(state.role) ? `<button type="button" onclick="showToast('Sesi absensi berhasil disimpan!', 'success')" class="px-4 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Absensi</button>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase"><th class="py-3 px-4">NISN</th><th class="py-3 px-4">Nama Siswa</th><th class="py-3 px-4">Status</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${students.map((n, i) => `
+                  <tr>
+                    <td class="py-3 px-4 font-mono text-xs text-slate-500">009123450${i+1}</td>
+                    <td class="py-3 px-4 font-semibold">${n}</td>
+                    <td class="py-3 px-4 flex flex-wrap gap-2">
+                      ${['hadir', 'izin', 'sakit', 'alpa'].map(st => `
+                        <label class="inline-flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-slate-200 capitalize cursor-pointer">
+                          <input type="radio" name="att-${i}" value="${st}" ${st === 'hadir' ? 'checked' : ''} class="accent-brand-600" /> ${st}
+                        </label>
+                      `).join('')}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGrades(el) {
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl p-6 shadow-sm">
+          <div class="flex items-center justify-between mb-6">
+            <div><h3 class="font-bold text-slate-800">Rekapitulasi Nilai Siswa</h3><p class="text-xs text-slate-500">Tabel: <code>public.grades</code></p></div>
+            ${['admin', 'teacher'].includes(state.role) ? `<button type="button" onclick="openAddGradeModal()" class="px-4 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">+ Input Nilai</button>` : ''}
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead><tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase"><th class="py-3 px-4">Siswa</th><th class="py-3 px-4">Kelas</th><th class="py-3 px-4">Mapel</th><th class="py-3 px-4">Penilaian</th><th class="py-3 px-4 text-right">Skor</th></tr></thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                ${state.cache.grades.map(g => `
+                  <tr>
+                    <td class="py-3 px-4 font-bold">${g.student_name}</td>
+                    <td class="py-3 px-4 text-xs">${g.class_name}</td>
+                    <td class="py-3 px-4 text-xs font-semibold text-brand-700">${g.subject_name}</td>
+                    <td class="py-3 px-4 text-xs">${g.assessment_name}</td>
+                    <td class="py-3 px-4 text-right"><span class="px-3 py-1 rounded-lg font-extrabold text-xs bg-mint-100 text-mint-700">${g.score}</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderJournals(el) {
+      el.innerHTML = `
+        <div class="flex items-center justify-between mb-6">
+          <div><h3 class="font-bold text-slate-800">Jurnal Mengajar Guru</h3><p class="text-xs text-slate-500">Tabel: <code>public.teaching_journals</code></p></div>
+          <button type="button" onclick="openAddJournalModal()" class="px-4 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">+ Tulis Jurnal</button>
+        </div>
+        <div class="space-y-4">
+          ${state.cache.journals.map(j => `
+            <div class="glass-card rounded-2xl p-6 shadow-sm">
+              <span class="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-xs font-bold">${j.subject_name} • ${j.class_name} (${j.journal_date})</span>
+              <h4 class="font-bold text-slate-800 text-base mt-2 mb-2">${j.topic}</h4>
+              <p class="text-xs text-slate-600"><strong>Tujuan:</strong> ${j.learning_objectives || '-'} | <strong>Refleksi:</strong> ${j.reflection || '-'}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAiAssistant(el) {
+      if (state.role === 'student') return renderDashboard(el);
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl shadow-sm overflow-hidden flex flex-col h-[500px]">
+          <div class="p-4 bg-gradient-to-r from-fuchsia-600 to-brand-600 text-white flex items-center gap-2.5">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <div><h3 class="font-bold text-sm">Asisten AI Perangkat Ajar (Khusus Guru & Admin)</h3></div>
+          </div>
+          <div id="ai-chat-box" class="flex-1 p-6 overflow-y-auto space-y-4 bg-slate-50">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 max-w-xl">
+              Halo <strong>${state.profile?.full_name}</strong>! Silakan ketik kebutuhan perangkat ajar, kisi-kisi, atau latihan soal Kurikulum Merdeka.
+            </div>
+          </div>
+          <form onsubmit="sendAiPrompt(event)" class="p-4 bg-white border-t border-slate-200 flex gap-2">
+            <input id="ai-prompt-input" type="text" required placeholder="Tulis perintah untuk Asisten AI..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 text-sm outline-none" />
+            <button type="submit" class="px-5 py-2.5 bg-fuchsia-600 text-white text-xs font-bold rounded-xl">Kirim</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderMasterAcademic(el) {
+      el.innerHTML = `
+        <div class="grid lg:grid-cols-2 gap-6">
+          <div class="glass-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-bold text-slate-800">Rombongan Belajar (Classes)</h4>
+              <button type="button" onclick="openAddClassModal()" class="px-3 py-1.5 bg-brand-600 text-white text-xs font-bold rounded-lg">+ Kelas</button>
+            </div>
+            <div class="space-y-2.5">
+              ${state.cache.classes.map(c => `<div class="p-3 rounded-xl bg-slate-50 flex justify-between text-xs font-bold"><span>Kelas ${c.name} (Tingkat ${c.grade_level})</span><span>Kapasitas: ${c.capacity}</span></div>`).join('')}
+            </div>
+          </div>
+          <div class="glass-card rounded-2xl p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <h4 class="font-bold text-slate-800">Mata Pelajaran (Subjects)</h4>
+              <button type="button" onclick="openAddSubjectModal()" class="px-3 py-1.5 bg-mint-600 text-white text-xs font-bold rounded-lg">+ Mapel</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${state.cache.subjects.map(s => `<div class="p-3 rounded-xl border border-slate-100 flex justify-between text-xs font-bold"><span>${s.name}</span><span class="text-mint-700">${s.subject_code}</span></div>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderUsersRoles(el) {
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl p-6 shadow-sm overflow-x-auto">
+          <h3 class="font-bold text-slate-800 mb-4">Manajemen Pengguna & Hak Akses</h3>
+          <table class="w-full text-left border-collapse text-sm">
+            <thead><tr class="border-b border-slate-200 text-[11px] font-bold text-slate-400 uppercase"><th class="py-3 px-4">Nama</th><th class="py-3 px-4">Email</th><th class="py-3 px-4">Role</th><th class="py-3 px-4">Ubah Role</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">
+              ${state.cache.profiles.map((u, i) => `
+                <tr>
+                  <td class="py-3 px-4 font-bold">${u.full_name}</td>
+                  <td class="py-3 px-4 text-xs text-slate-500">${u.email}</td>
+                  <td class="py-3 px-4 uppercase text-xs font-bold text-brand-700">${u.role}</td>
+                  <td class="py-3 px-4">
+                    <select onchange="state.cache.profiles[${i}].role=this.value; renderModule('users_roles'); showToast('Role diperbarui!', 'success')" class="px-2 py-1 rounded border text-xs">
+                      <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
+                      <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Teacher</option>
+                      <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Admin</option>
+                    </select>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderSchoolSettings(el) {
+      const s = state.schoolSettings;
+      el.innerHTML = `
+        <div class="max-w-xl glass-card rounded-2xl p-6 shadow-sm">
+          <h3 class="font-bold text-slate-800 mb-4">Profil & Pengaturan Sekolah</h3>
+          <form onsubmit="saveSchoolSettings(event)" class="space-y-4">
+            <div><label class="block text-xs font-bold mb-1">Nama Sekolah</label><input id="set-school-name" type="text" value="${s.school_name}" required class="w-full px-3.5 py-2 rounded-xl border text-sm" /></div>
+            <div><label class="block text-xs font-bold mb-1">Tahun Ajaran</label><input id="set-ay" type="text" value="${s.academic_year}" required class="w-full px-3.5 py-2 rounded-xl border text-sm" /></div>
+            <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan Pengaturan</button>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderAuditLogs(el) {
+      el.innerHTML = `
+        <div class="glass-card rounded-2xl p-6 shadow-sm space-y-2.5">
+          <h3 class="font-bold text-slate-800 mb-4">Log Aktivitas Sistem</h3>
+          ${state.cache.auditLogs.map(l => `<div class="p-3 rounded-xl bg-slate-50 flex justify-between text-xs"><span class="font-mono font-bold text-brand-700">${l.action} (${l.table_name})</span><span class="text-slate-400">${l.created_at}</span></div>`).join('')}
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------
+    // 7. MODALS & UTILITAS
+    // ---------------------------------------------------------
+    function openModal(html) {
+      const m = document.getElementById('dynamic-modal');
+      document.getElementById('dynamic-modal-content').innerHTML = html;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+      safeIcons();
+    }
+    function closeModal() {
+      const m = document.getElementById('dynamic-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function openAddMaterialModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tambah Materi Pembelajaran</h3>
+        <form onsubmit="event.preventDefault(); state.cache.materials.unshift({id:'m-'+Date.now(), title:document.getElementById('m-t').value, description:document.getElementById('m-d').value, external_url:document.getElementById('m-u').value, class_name:'IX-A', subject_name:'Informatika', visibility:'published', created_at:'2026-12-11'}); closeModal(); renderModule('materials'); showToast('Materi ditambahkan!','success');" class="space-y-3">
+          <input id="m-t" required placeholder="Judul Materi" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <input id="m-u" type="url" placeholder="Tautan URL (Opsional)" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <textarea id="m-d" placeholder="Deskripsi singkat" class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddAssignmentModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Buat Tugas Baru</h3>
+        <form onsubmit="event.preventDefault(); state.cache.assignments.unshift({id:'a-'+Date.now(), title:document.getElementById('a-t').value, instructions:document.getElementById('a-i').value, class_name:'IX-A', subject_name:'Informatika', due_at:'2026-12-20T23:59', max_score:100, submitted_count:0}); closeModal(); renderModule('assignments'); showToast('Tugas dibuat!','success');" class="space-y-3">
+          <input id="a-t" required placeholder="Judul Tugas" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <textarea id="a-i" required placeholder="Instruksi tugas..." class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openSubmitAssignmentModal(id, title) {
+      openModal(`
+        <h3 class="font-bold text-base mb-2">Kumpulkan Tugas</h3>
+        <p class="text-xs text-brand-700 font-semibold mb-4">${title}</p>
+        <form onsubmit="event.preventDefault(); closeModal(); showToast('Tugas berhasil dikumpulkan!','success');" class="space-y-3">
+          <textarea required rows="3" placeholder="Jawaban atau link proyek..." class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-mint-600 text-white text-xs font-bold rounded-xl">Kirim</button></div>
+        </form>
+      `);
+    }
+
+    function openAddExamModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Buat Paket Ujian CBT</h3>
+        <form onsubmit="event.preventDefault(); state.cache.exams.unshift({id:'ex-'+Date.now(), title:document.getElementById('e-t').value, description:'Paket Ujian Baru', class_name:'IX-A', subject_name:'Informatika', duration_minutes:60, passing_score:75, status:'published', questions:[]}); closeModal(); renderModule('exams'); showToast('Paket ujian dibuat! Klik Tambah Soal.','success');" class="space-y-3">
+          <input id="e-t" required placeholder="Judul Ujian CBT" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddQuestionModal(examId) {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tambah Butir Soal CBT</h3>
+        <form onsubmit="submitNewQ(event, '${examId}')" class="space-y-3">
+          <textarea id="qt" required placeholder="Pertanyaan soal..." class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="qa" required placeholder="Opsi A" class="px-3 py-2 border rounded-xl text-xs" />
+            <input id="qb" required placeholder="Opsi B" class="px-3 py-2 border rounded-xl text-xs" />
+            <input id="qc" required placeholder="Opsi C" class="px-3 py-2 border rounded-xl text-xs" />
+            <input id="qd" required placeholder="Opsi D" class="px-3 py-2 border rounded-xl text-xs" />
+          </div>
+          <select id="qcor" class="w-full px-3 py-2 border rounded-xl text-xs font-bold"><option value="0">Kunci: Opsi A</option><option value="1">Kunci: Opsi B</option><option value="2">Kunci: Opsi C</option><option value="3">Kunci: Opsi D</option></select>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Soal</button></div>
+        </form>
+      `);
+    }
+
+    function submitNewQ(e, examId) {
+      e.preventDefault();
+      const opts = [document.getElementById('qa').value, document.getElementById('qb').value, document.getElementById('qc').value, document.getElementById('qd').value];
+      const ex = state.cache.exams.find(x => x.id === examId);
+      if (ex) ex.questions.push({ id: 'q-' + Date.now(), question_text: document.getElementById('qt').value, options: opts, correct_answer: opts[Number(document.getElementById('qcor').value)], points: 25 });
+      closeModal();
+      renderModule('exams');
+      showToast('Soal berhasil ditambahkan!', 'success');
+    }
+
+    function openAddGradeModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Input Nilai Siswa</h3>
+        <form onsubmit="event.preventDefault(); state.cache.grades.unshift({id:'g-'+Date.now(), student_name:document.getElementById('gs').value, nisn:'00912345', class_name:'IX-A', subject_name:'Informatika', assessment_name:document.getElementById('gn').value, score:document.getElementById('gv').value}); closeModal(); renderModule('grades'); showToast('Nilai disimpan!','success');" class="space-y-3">
+          <input id="gs" required value="Ahmad Fauzi" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <input id="gn" required placeholder="Nama Penilaian" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <input id="gv" type="number" min="0" max="100" required value="90" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddJournalModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tulis Jurnal Mengajar</h3>
+        <form onsubmit="event.preventDefault(); state.cache.journals.unshift({id:'j-'+Date.now(), journal_date:'2026-12-11', class_name:'IX-A', subject_name:'Informatika', topic:document.getElementById('jt').value, learning_objectives:document.getElementById('jo').value, reflection:document.getElementById('jr').value}); closeModal(); renderModule('journals'); showToast('Jurnal disimpan!','success');" class="space-y-3">
+          <input id="jt" required placeholder="Topik Pembelajaran" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <input id="jo" placeholder="Tujuan Pembelajaran" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <textarea id="jr" placeholder="Refleksi Guru" class="w-full px-3 py-2 border rounded-xl text-sm"></textarea>
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddScheduleModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tambah Jadwal</h3>
+        <form onsubmit="event.preventDefault(); state.cache.schedules.push({id:'s-'+Date.now(), day_of_week:1, start_time:'10:00', end_time:'11:30', room:'Lab 1', class_name:'IX-A', subject_name:document.getElementById('sm').value, teacher_name:state.profile.full_name}); closeModal(); renderModule('schedules'); showToast('Jadwal ditambahkan!','success');" class="space-y-3">
+          <input id="sm" required placeholder="Nama Mata Pelajaran" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddClassModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tambah Kelas</h3>
+        <form onsubmit="event.preventDefault(); state.cache.classes.push({id:'c-'+Date.now(), name:document.getElementById('cn').value, grade_level:9, capacity:36}); closeModal(); renderModule('master_academic'); showToast('Kelas ditambahkan!','success');" class="space-y-3">
+          <input id="cn" required placeholder="Nama Kelas (misal: IX-C)" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function openAddSubjectModal() {
+      openModal(`
+        <h3 class="font-bold text-base mb-4">Tambah Mata Pelajaran</h3>
+        <form onsubmit="event.preventDefault(); state.cache.subjects.push({id:'sb-'+Date.now(), name:document.getElementById('sbn').value, subject_code:document.getElementById('sbc').value.toUpperCase()}); closeModal(); renderModule('master_academic'); showToast('Mapel ditambahkan!','success');" class="space-y-3">
+          <input id="sbn" required placeholder="Nama Mata Pelajaran" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <input id="sbc" required placeholder="Kode (misal: PKW)" class="w-full px-3 py-2 border rounded-xl text-sm" />
+          <div class="flex justify-end gap-2"><button type="button" onclick="closeModal()" class="px-4 py-2 text-xs">Batal</button><button type="submit" class="px-4 py-2 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan</button></div>
+        </form>
+      `);
+    }
+
+    function saveSchoolSettings(e) {
+      e.preventDefault();
+      state.schoolSettings.school_name = document.getElementById('set-school-name').value;
+      state.schoolSettings.academic_year = document.getElementById('set-ay').value;
+      updateHeaderUI();
+      showToast('Pengaturan sekolah disimpan!', 'success');
+    }
+
+    function sendAiPrompt(e) {
+      e.preventDefault();
+      const inp = document.getElementById('ai-prompt-input');
+      const box = document.getElementById('ai-chat-box');
+      if (!inp.value.trim()) return;
+      box.innerHTML += `
+        <div class="flex justify-end"><div class="bg-brand-600 text-white p-3 rounded-2xl text-xs max-w-md">${inp.value}</div></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 text-xs text-slate-700 max-w-xl">Permintaan <strong>"${inp.value}"</strong> telah dicatat untuk penyusunan perangkat ajar Anda.</div>
+      `;
+      inp.value = '';
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function toggleSidebar(open) {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('sidebar-overlay').classList.toggle('hidden', !open);
+    }
+
+    function toggleConfigModal(show) {
+      const m = document.getElementById('config-modal');
+      m.classList.toggle('hidden', !show);
+      m.classList.toggle('flex', show);
+      if (show) safeIcons();
+    }
+
+    function saveSupabaseConfig(e) {
+      e.preventDefault();
+      localStorage.setItem('smart_lms_sb_url', document.getElementById('input-sb-url').value.trim());
+      localStorage.setItem('smart_lms_sb_key', document.getElementById('input-sb-key').value.trim());
+      toggleConfigModal(false);
+      initSupabase();
+      showToast('Konfigurasi API Supabase disimpan!', 'success');
+    }
+
+    function clearSupabaseConfig() {
+      localStorage.removeItem('smart_lms_sb_url');
+      localStorage.removeItem('smart_lms_sb_key');
+      initSupabase();
+      showToast('Konfigurasi API dihapus.', 'info');
+    }
+
+    function showToast(msg, type = 'info') {
+      const c = document.getElementById('toast-container');
+      const colors = { success: 'bg-mint-600', error: 'bg-rose-600', warning: 'bg-amber-500', info: 'bg-slate-800' };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold transition-opacity duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      safeIcons();
+      initSupabase();
     });
-    if (error) return showToast('Gagal menyimpan absensi: ' + error.message, 'error');
-  }
-  showToast('Sesi dan status kehadiran siswa berhasil disimpan!', 'success');
-}
-
-// 6) MODAL INPUT NILAI
-function openAddGradeModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Input Nilai Siswa</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewGrade(event)" class="space-y-4">
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Siswa</label>
-        <input id="grd-student" type="text" required value="Ahmad Fauzi" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="grd-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
-          <select id="grd-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penilaian</label>
-          <input id="grd-name" type="text" required placeholder="Contoh: Tugas Flowchart" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Skor (0 - 100)</label>
-          <input id="grd-score" type="number" min="0" max="100" required value="90" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan Nilai</button>
-      </div>
-    </form>
-  `);
-}
-
-function submitNewGrade(e) {
-  e.preventDefault();
-  const student_name = document.getElementById('grd-student').value;
-  const classSel = document.getElementById('grd-class');
-  const subjSel = document.getElementById('grd-subject');
-  const assessment_name = document.getElementById('grd-name').value;
-  const score = Number(document.getElementById('grd-score').value);
-
-  state.cache.grades.unshift({
-    id: 'grd-' + Date.now(),
-    student_name,
-    nisn: '0091234509',
-    class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-    subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika',
-    assessment_name,
-    assessment_type: 'formatif',
-    score
-  });
-
-  closeModal();
-  showToast('Nilai siswa berhasil ditambahkan!', 'success');
-  renderModuleContent('grades');
-}
-
-// 7) MODAL JURNAL MENGAJAR
-function openAddJournalModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tulis Jurnal Mengajar Guru</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewJournal(event)" class="space-y-3.5">
-      <div class="grid grid-cols-3 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
-          <input id="jrn-date" type="date" value="2026-12-11" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="jrn-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mapel</label>
-          <select id="jrn-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Topik / Materi Pokok</label>
-        <input id="jrn-topic" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" placeholder="Contoh: Algoritma Pencarian (Searching)" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Tujuan Pembelajaran</label>
-        <input id="jrn-obj" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Kegiatan KBM</label>
-        <textarea id="jrn-act" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Refleksi Guru</label>
-        <textarea id="jrn-ref" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm"></textarea>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Jurnal</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitNewJournal(e) {
-  e.preventDefault();
-  const journal_date = document.getElementById('jrn-date').value;
-  const classSel = document.getElementById('jrn-class');
-  const subjSel = document.getElementById('jrn-subject');
-  const topic = document.getElementById('jrn-topic').value;
-  const learning_objectives = document.getElementById('jrn-obj').value;
-  const activities = document.getElementById('jrn-act').value;
-  const reflection = document.getElementById('jrn-ref').value;
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('teaching_journals').insert({
-      journal_date, topic, learning_objectives, activities, reflection,
-      class_id: classSel.value,
-      subject_id: subjSel.value,
-      teacher_id: state.user.id
-    });
-    if (error) return showToast('Gagal menyimpan jurnal: ' + error.message, 'error');
-  } else {
-    state.cache.journals.unshift({
-      id: 'jrn-' + Date.now(),
-      journal_date, topic, learning_objectives, activities, reflection,
-      class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-      subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika'
-    });
-  }
-
-  closeModal();
-  showToast('Jurnal mengajar berhasil disimpan!', 'success');
-  renderModuleContent('journals');
-}
-
-// 8) MODAL JADWAL, KELAS, MAPEL & UBAH ROLE
-function openAddScheduleModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tambah Jadwal Pelajaran</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewSchedule(event)" class="space-y-4">
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Hari</label>
-          <select id="sch-day" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            <option value="1">Senin</option>
-            <option value="2">Selasa</option>
-            <option value="3">Rabu</option>
-            <option value="4">Kamis</option>
-            <option value="5">Jumat</option>
-            <option value="6">Sabtu</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Ruangan</label>
-          <input id="sch-room" type="text" value="Lab Komputer 1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Mulai</label>
-          <input id="sch-start" type="time" value="07:30" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Jam Selesai</label>
-          <input id="sch-end" type="time" value="09:00" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-      </div>
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kelas</label>
-          <select id="sch-class" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.classes.map(c => `<option value="${c.id}" data-name="${c.name}">${c.name}</option>`).join('')}
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Mata Pelajaran</label>
-          <select id="sch-subject" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            ${state.cache.subjects.map(s => `<option value="${s.id}" data-name="${s.name}">${s.name}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan Jadwal</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitNewSchedule(e) {
-  e.preventDefault();
-  const day_of_week = Number(document.getElementById('sch-day').value);
-  const room = document.getElementById('sch-room').value;
-  const start_time = document.getElementById('sch-start').value;
-  const end_time = document.getElementById('sch-end').value;
-  const classSel = document.getElementById('sch-class');
-  const subjSel = document.getElementById('sch-subject');
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('schedules').insert({
-      day_of_week, room, start_time, end_time,
-      class_id: classSel.value,
-      subject_id: subjSel.value,
-      teacher_id: state.user.id
-    });
-    if (error) return showToast('Gagal menyimpan jadwal: ' + error.message, 'error');
-  } else {
-    state.cache.schedules.push({
-      id: 'sch-' + Date.now(),
-      day_of_week, room, start_time, end_time,
-      class_name: classSel.options[classSel.selectedIndex]?.dataset.name || 'IX-A',
-      subject_name: subjSel.options[subjSel.selectedIndex]?.dataset.name || 'Informatika',
-      teacher_name: state.profile?.full_name || 'Guru Mapel'
-    });
-  }
-
-  closeModal();
-  showToast('Jadwal pelajaran berhasil ditambahkan!', 'success');
-  renderModuleContent('schedules');
-}
-
-function openAddClassModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tambah Rombongan Belajar (Kelas)</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewClass(event)" class="space-y-4">
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Kelas</label>
-          <input id="cls-name" type="text" required placeholder="Contoh: IX-C" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Tingkat (7 - 9)</label>
-          <select id="cls-grade" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
-            <option value="7">Kelas 7</option>
-            <option value="8">Kelas 8</option>
-            <option value="9" selected>Kelas 9</option>
-          </select>
-        </div>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-700 mb-1">Kapasitas Siswa</label>
-        <input id="cls-cap" type="number" value="36" min="1" max="50" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-brand-600 text-white text-xs font-bold rounded-xl">Simpan Kelas</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitNewClass(e) {
-  e.preventDefault();
-  const name = document.getElementById('cls-name').value.trim();
-  const grade_level = Number(document.getElementById('cls-grade').value);
-  const capacity = Number(document.getElementById('cls-cap').value);
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('classes').insert({ name, grade_level, capacity });
-    if (error) return showToast('Gagal menambah kelas: ' + error.message, 'error');
-  } else {
-    state.cache.classes.push({ id: 'cls-' + Date.now(), name, grade_level, capacity, homeroom_name: '-' });
-  }
-
-  closeModal();
-  showToast(`Kelas ${name} berhasil ditambahkan!`, 'success');
-  renderModuleContent('master_academic');
-}
-
-function openAddSubjectModal() {
-  openModal(`
-    <div class="flex items-center justify-between mb-4">
-      <h3 class="font-bold text-lg text-slate-800">Tambah Mata Pelajaran</h3>
-      <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
-    </div>
-    <form onsubmit="submitNewSubject(event)" class="space-y-4">
-      <div class="grid grid-cols-3 gap-3">
-        <div class="col-span-2">
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Mata Pelajaran</label>
-          <input id="sub-name" type="text" required placeholder="Contoh: Prakarya & Kewirausahaan" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Kode Mapel</label>
-          <input id="sub-code" type="text" required placeholder="PKW" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm uppercase" />
-        </div>
-      </div>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 text-xs font-semibold text-slate-600">Batal</button>
-        <button type="submit" class="px-5 py-2.5 bg-mint-600 text-white text-xs font-bold rounded-xl">Simpan Mapel</button>
-      </div>
-    </form>
-  `);
-}
-
-async function submitNewSubject(e) {
-  e.preventDefault();
-  const name = document.getElementById('sub-name').value.trim();
-  const subject_code = document.getElementById('sub-code').value.trim().toUpperCase();
-
-  if (!state.isDemo && supabaseClient) {
-    const { error } = await supabaseClient.from('subjects').insert({ name, subject_code });
-    if (error) return showToast('Gagal menambah mapel: ' + error.message, 'error');
-  } else {
-    state.cache.subjects.push({ id: 'sub-' + Date.now(), name, subject_code });
-  }
-
-  closeModal();
-  showToast(`Mata pelajaran ${name} berhasil ditambahkan!`, 'success');
-  renderModuleContent('master_academic');
-}
-
-function changeUserRole(idx, newRole) {
-  state.cache.profiles[idx].role = newRole;
-  showToast(`Role ${state.cache.profiles[idx].full_name} diubah menjadi ${newRole.toUpperCase()}`, 'success');
-  renderModuleContent('users_roles');
-}
-
-async function saveSchoolSettings(e) {
-  e.preventDefault();
-  state.schoolSettings.school_name = document.getElementById('set-school-name').value;
-  state.schoolSettings.npsn = document.getElementById('set-npsn').value;
-  state.schoolSettings.academic_year = document.getElementById('set-ay').value;
-  state.schoolSettings.address = document.getElementById('set-address').value;
-
-  if (!state.isDemo && supabaseClient && state.schoolSettings.id) {
-    await supabaseClient.from('school_settings').update({
-      school_name: state.schoolSettings.school_name,
-      npsn: state.schoolSettings.npsn,
-      academic_year: state.schoolSettings.academic_year,
-      address: state.schoolSettings.address
-    }).eq('id', state.schoolSettings.id);
-  }
-
-  updateUserHeaderUI();
-  showToast('Pengaturan sekolah berhasil disimpan!', 'success');
-}
-
-function sendAiPrompt(e) {
-  e.preventDefault();
-  const input = document.getElementById('ai-prompt-input');
-  const box = document.getElementById('ai-chat-box');
-  const text = input.value.trim();
-  if (!text) return;
-
-  box.innerHTML += `
-    <div class="flex justify-end">
-      <div class="bg-brand-600 text-white p-3.5 rounded-2xl rounded-tr-none text-xs max-w-md shadow-sm">
-        ${text}
-      </div>
-    </div>
-    <div class="flex items-start gap-3 max-w-xl">
-      <div class="w-8 h-8 rounded-xl bg-fuchsia-600 text-white flex items-center justify-center shrink-0">
-        <i data-lucide="bot" class="w-4 h-4"></i>
-      </div>
-      <div class="bg-white p-4 rounded-2xl rounded-tl-none border border-slate-200 text-xs text-slate-700 leading-relaxed shadow-sm">
-        Draf perangkat ajar/soal untuk <strong>"${text}"</strong> telah disiapkan dan dicatat pada <code>ai_conversations</code>.
-      </div>
-    </div>
-  `;
-  input.value = '';
-  box.scrollTop = box.scrollHeight;
-  safeCreateIcons();
-}
-
-// ---------------------------------------------------------
-// 10. KONTROL UI (TOAST, SIDEBAR, CONFIG MODAL)
-// ---------------------------------------------------------
-function toggleSidebar(open) {
-  const sb = document.getElementById('sidebar');
-  const ov = document.getElementById('sidebar-overlay');
-  if (open) {
-    sb.classList.remove('-translate-x-full');
-    ov.classList.remove('hidden');
-  } else {
-    sb.classList.add('-translate-x-full');
-    ov.classList.add('hidden');
-  }
-}
-
-function toggleConfigModal(show) {
-  const modal = document.getElementById('config-modal');
-  if (!modal) return;
-  if (show) {
-    modal.classList.remove('hidden');
-    modal.classList.add('flex');
-    safeCreateIcons();
-  } else {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-  }
-}
-
-function saveSupabaseConfig(e) {
-  if (e) e.preventDefault();
-  const url = document.getElementById('input-sb-url').value.trim();
-  const key = document.getElementById('input-sb-key').value.trim();
-  if (!url || !key) {
-    showToast('Project URL dan Anon Public Key wajib diisi.', 'warning');
-    return;
-  }
-  localStorage.setItem('smart_lms_sb_url', url);
-  localStorage.setItem('smart_lms_sb_key', key);
-  toggleConfigModal(false);
-  initSupabase();
-  showToast('Konfigurasi API Supabase berhasil disimpan!', 'success');
-}
-
-function clearSupabaseConfig() {
-  localStorage.removeItem('smart_lms_sb_url');
-  localStorage.removeItem('smart_lms_sb_key');
-  document.getElementById('input-sb-url').value = '';
-  document.getElementById('input-sb-key').value = '';
-  supabaseClient = null;
-  initSupabase();
-  showToast('Konfigurasi API Supabase dihapus.', 'info');
-}
-
-function showToast(message, type = 'info') {
-  const container = document.getElementById('toast-container');
-  if (!container) return;
-  const colors = {
-    success: 'bg-mint-600 text-white',
-    error: 'bg-rose-600 text-white',
-    warning: 'bg-amber-500 text-white',
-    info: 'bg-slate-800 text-white'
-  };
-  const el = document.createElement('div');
-  el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 transition-all duration-300 pointer-events-auto`;
-  el.innerHTML = `<span>${message}</span>`;
-  container.appendChild(el);
-  setTimeout(() => {
-    el.style.opacity = '0';
-    setTimeout(() => el.remove(), 300);
-  }, 3500);
-}
-
-// Inisialisasi segera saat DOM siap
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    safeCreateIcons();
-    initSupabase();
-  });
-} else {
-  safeCreateIcons();
-  initSupabase();
-}
-
-```
+  </script>
+</body>
+</html>
